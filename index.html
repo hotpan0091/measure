@@ -255,8 +255,12 @@ async function wake(on) { try { if (on && !wakeLock && navigator.wakeLock) { wak
 
 // ---------- Bosch GLM 50C 藍牙 ----------
 const GLM = {
-  SVC: '02a6c0d0-0451-4000-b000-fb3210111989',
-  CHR: '02a6c0d1-0451-4000-b000-fb3210111989',
+  // GLM 50C 實機（nRF Connect 確認）用第一組；第二組為其他 Bosch 機型，備用
+  PROFILES: [
+    { svc: '00005301-0000-0041-5253-534f46540000', chr: '00004301-0000-0041-5253-534f46540000' },
+    { svc: '02a6c0d0-0451-4000-b000-fb3210111989', chr: '02a6c0d1-0451-4000-b000-fb3210111989' },
+  ],
+  get SVCS() { return this.PROFILES.map(p => p.svc); },
   dev: null, chr: null, state: 'off',
   log(dir, s) { S.log.unshift(new Date().toLocaleTimeString() + ' ' + dir + ' ' + s); S.log.length = Math.min(S.log.length, 120); if (S.view.name === 'settings') { const el = $('#log'); if (el) el.textContent = S.log.join('\n'); } },
   setState(s) { this.state = s; const b = $('#btnBle'); b.classList.toggle('on', s === 'on'); b.textContent = s === 'on' ? '● GLM 已連線' : s === 'conn' ? '連線中…（點此取消）' : '連線 GLM'; },
@@ -264,8 +268,8 @@ const GLM = {
     if (!navigator.bluetooth) { toast('這個瀏覽器不支援藍牙。請用 Android 的 Chrome，並用 https 網址開啟', 4000); return; }
     try {
       if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) { this.log('ERR', '手機藍牙未開啟或不可用'); return toast('手機藍牙未開啟', 3000); }
-      const opt = all ? { acceptAllDevices: true, optionalServices: [this.SVC] }
-        : { filters: [{ namePrefix: 'Bosch' }, { namePrefix: 'GLM' }, { services: [this.SVC] }], optionalServices: [this.SVC] };
+      const opt = all ? { acceptAllDevices: true, optionalServices: this.SVCS }
+        : { filters: [{ namePrefix: 'Bosch' }, { namePrefix: 'GLM' }, ...this.SVCS.map(u => ({ services: [u] }))], optionalServices: this.SVCS };
       this.log('--', '開啟裝置清單（' + (all ? '全部裝置' : '篩選 Bosch/GLM') + '）');
       const dev = await navigator.bluetooth.requestDevice(opt);
       this.log('OK', '選擇裝置：' + (dev.name || '(無名稱)') + ' id=' + dev.id);
@@ -274,7 +278,7 @@ const GLM = {
       if (!dev._hooked) { dev._hooked = true; dev.addEventListener('gattserverdisconnected', () => this.onDisc(dev)); }
       await this.open();
     } catch (e) {
-      if (e.name === 'NotFoundError') { this.log('--', '取消選擇或找不到裝置'); this.setState('off'); return; }
+      if (e.name === 'NotFoundError' && !e.step) { this.log('--', '取消選擇或找不到裝置'); this.setState('off'); return; }
       this.fail(e);
     }
   },
@@ -297,14 +301,17 @@ const GLM = {
     const dev = this.dev;
     const chk = () => { if (this.abort) throw Object.assign(new Error('使用者取消'), { name: 'Abort' }); };
     const srv = await this.step('1 連線 GATT', () => dev.gatt.connect(), 15000); chk();
-    let svc;
-    try { svc = await this.step('2 取得量測服務', () => srv.getPrimaryService(this.SVC)); }
-    catch (e) {
+    let svc, prof, lastErr;
+    for (const pf of this.PROFILES) {
+      try { svc = await this.step('2 取得量測服務 ' + pf.svc.slice(0, 8), () => srv.getPrimaryService(pf.svc)); prof = pf; break; }
+      catch (e) { lastErr = e; if (e.name !== 'NotFoundError') throw e; }
+    }
+    if (!svc) {
       try { const all = await srv.getPrimaryServices(); this.log('..', '裝置提供的服務：' + (all.map(x => x.uuid).join(', ') || '（無或未授權）')); } catch (e2) { this.log('..', '無法列出服務：' + e2.message); }
-      throw e;
+      throw lastErr;
     }
     chk();
-    this.chr = await this.step('3 取得特徵值', () => svc.getCharacteristic(this.CHR)); chk();
+    this.chr = await this.step('3 取得特徵值', () => svc.getCharacteristic(prof.chr)); chk();
     const pr = this.chr.properties; this.log('..', '特徵值屬性：' + ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => pr[k]).join(','));
     if (!this.chr._hooked) { this.chr._hooked = true; this.chr.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value)); }
     await this.step('4 開啟通知', () => this.chr.startNotifications()); chk();
