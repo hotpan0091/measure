@@ -211,13 +211,20 @@ function calcRoom(room, opt = {}) {
   const missing = lens.map((v, i) => num(room.walls[i].len) === null && !(room.shape === 'rect' && i >= 2 && num(room.walls[i - 2].len) !== null));
   const heads = wallHeadings(room);
   // 只有一面斜牆（且未手動指定角度）：由其他牆封閉反推它的方向與長度
-  const sl = room.walls.map(w => num(w.dir) !== null && !isAxis(w.dir) && num(w.ang) === null);
-  const autoK = sl.filter(Boolean).length === 1 ? sl.indexOf(true) : -1; let auto = null;
+  const hasRef = room.walls.some(w => w.endRef);
+  room.walls.forEach((w, i) => { if (w.endRef) missing[i] = !(num(w.endRef.d1) !== null && num(w.endRef.d2) !== null); });
+  const sl = room.walls.map(w => num(w.dir) !== null && !isAxis(w.dir) && num(w.ang) === null && !w.endRef);
+  const autoK = !hasRef && sl.filter(Boolean).length === 1 ? sl.indexOf(true) : -1; let auto = null;
   if (autoK >= 0) { let sx = 0, sy = 0; lens.forEach((L, i) => { if (i === autoK) return; const r = heads[i] * Math.PI / 180; sx += Math.cos(r) * (L || 0); sy += Math.sin(r) * (L || 0); }); const gl = Math.hypot(sx, sy);
     if (gl > 1e-6) { heads[autoK] = Math.atan2(-sy, -sx) * 180 / Math.PI; auto = { k: autoK, ang: (heads[autoK] + 360) % 360, len: gl, meas: num(room.walls[autoK].len) }; lens[autoK] = gl;
       const others = missing.filter((m, i) => i !== autoK && m).length; if (!others) missing[autoK] = false; } }
-  let x = 0, y = 0; const pts = [[0, 0]];
-  lens.forEach((L, i) => { const r = heads[i] * Math.PI / 180; x += Math.cos(r) * (L || 0); y += Math.sin(r) * (L || 0); if (Math.abs(x) < 1e-9) x = 0; if (Math.abs(y) < 1e-9) y = 0; pts.push([x, y]); });
+  let x = 0, y = 0; const pts = [[0, 0]]; const refs = []; const nW = room.walls.length;
+  // 斜牆終點以「距兩面牆的垂直距離」定位：參考牆須已定位（編號較前）或為最後一面牆（經過起點）
+  const refLine = (k, d, i) => { let a, u; if (k < i) { a = pts[k]; const b = pts[k + 1]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-9) return null; u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } else if (k === nW - 1 && k !== i) { const r = heads[k] * Math.PI / 180; a = [0, 0]; u = [Math.cos(r), Math.sin(r)]; } else return null; const n = [-u[1], u[0]]; return { p: [a[0] + n[0] * d, a[1] + n[1] * d], d: u, a, u }; };
+  lens.forEach((L, i) => { const er = room.walls[i].endRef;
+    if (er && num(er.d1) !== null && num(er.d2) !== null) { const l1 = refLine(er.a, er.d1, i), l2 = refLine(er.b, er.d2, i); const q = l1 && l2 ? lineX(l1, l2) : null;
+      if (q) { const dx = q[0] - x, dy = q[1] - y; lens[i] = Math.hypot(dx, dy); heads[i] = Math.atan2(dy, dx) * 180 / Math.PI; refs.push({ i, q, a: er.a, b: er.b, d1: er.d1, d2: er.d2, len: lens[i], meas: num(room.walls[i].len) }); x = q[0]; y = q[1]; pts.push([x, y]); return; } }
+    const r = heads[i] * Math.PI / 180; x += Math.cos(r) * (L || 0); y += Math.sin(r) * (L || 0); if (Math.abs(x) < 1e-9) x = 0; if (Math.abs(y) < 1e-9) y = 0; pts.push([x, y]); });
   const closeErr = auto ? (auto.meas !== null ? Math.abs(auto.meas - auto.len) : 0) : Math.hypot(x, y);
   let A = 0; for (let i = 0; i < pts.length - 1; i++) A += pts[i][0] * pts[i + 1][1] - pts[i + 1][0] * pts[i][1];
   A /= 2;
@@ -233,7 +240,7 @@ function calcRoom(room, opt = {}) {
   }));
   const gross = H !== null ? perim * H : null;
   return {
-    pts, lens, missing, sign: A >= 0 ? 1 : -1, closeErr, complete, perim, area, H, auto,
+    pts, lens, missing, sign: A >= 0 ? 1 : -1, closeErr, complete, perim, area, H, auto, refs,
     gross, openArea, net: gross !== null ? gross - openArea : null,
     tileH: tH, tileArea: tH !== null ? perim * tH - tileOpen : null,
   };
@@ -254,7 +261,7 @@ function mbtn(obj, key, label, roomId, cls = '') {
 function wallLabel(room, i) { if (room.shape === 'rect') return ['長（第1面牆）', '寬（第2面牆）', '第3面牆（檢核）', '第4面牆（檢核）'][i]; return `第${i + 1}面牆`; }
 function roomSeq(room) {
   const t = [];
-  room.walls.forEach((w, i) => { if (room.shape !== 'rect' || i < 2) t.push(reg(w, 'len', wallLabel(room, i), room.id)); });
+  room.walls.forEach((w, i) => { if (room.shape !== 'rect' || i < 2) t.push(reg(w, 'len', wallLabel(room, i), room.id)); if (w.endRef) t.push(reg(w.endRef, 'd1', `第${i + 1}面牆終點 距第${w.endRef.a + 1}面牆垂直距離`, room.id), reg(w.endRef, 'd2', `第${i + 1}面牆終點 距第${w.endRef.b + 1}面牆垂直距離`, room.id)); });
   t.push(reg(room, 'height', '淨高', room.id));
   if (room.type === 'toilet') t.push(reg(room, 'tileH', '壁磚高度', room.id));
   return t;
@@ -263,6 +270,7 @@ function openingSeq(room, wi, o) {
   const nm = `第${wi + 1}面牆 ${OPN(o.type)}`;
   const t = [reg(o, 'pos', nm + ' 距牆起點', room.id), reg(o, 'w', nm + ' 寬度', room.id), reg(o, 'h', nm + ' 高度' + (o.type === 'open' ? '（到頂可跳過）' : ''), room.id)];
   if (o.type === 'window') t.push(reg(o, 'sill', nm + ' 台度', room.id));
+  if (o.type === 'door' && o.transom) t.push(reg(o, 'transomH', nm + ' 氣窗高度', room.id));
   return t;
 }
 function setQueue(q, seq) {
@@ -458,16 +466,26 @@ function vRoom({ r }) {
   const walls = r.walls.map((w, i) => {
     const isLast = i === r.walls.length - 1;
     const slN = r.walls.filter(x => num(x.dir) !== null && !isAxis(x.dir)).length;
+    const slant = r.shape === 'draw' && num(w.dir) !== null && !isAxis(w.dir);
+    const refOk = k => k !== i && (k < i || (k === r.walls.length - 1 && num(r.walls[k].dir) !== null && isAxis(r.walls[k].dir)));
+    const refOpts = sel => r.walls.map((_, k) => refOk(k) ? `<option value="${k}" ${k === sel ? 'selected' : ''}>第${k + 1}面牆</option>` : '').join('');
+    const rf = c.refs && c.refs.find(x => x.i === i);
+    const refBlock = !slant ? '' : w.endRef ? `<div class="op" style="border:1px dashed #7b3fb5"><div class="row"><b style="font-size:13px;color:#7b3fb5">📍 終點定位（垂直距離）</b><span class="grow"></span><button class="btn sm danger" data-act="refDel" data-i="${i}">移除</button></div>
+      <div class="row"><span class="lbl">距</span><select data-ch="refA" data-i="${i}">${refOpts(w.endRef.a)}</select>${mbtn(w.endRef, 'd1', `第${i + 1}面牆終點 距第${w.endRef.a + 1}面牆垂直距離`, rid, 'mini')}</div>
+      <div class="row"><span class="lbl">距</span><select data-ch="refB" data-i="${i}">${refOpts(w.endRef.b)}</select>${mbtn(w.endRef, 'd2', `第${i + 1}面牆終點 距第${w.endRef.b + 1}面牆垂直距離`, rid, 'mini')}</div>
+      ${rf ? `<div class="sub" style="margin-top:6px">推算斜牆長 ${fmt(rf.len)}${rf.meas !== null ? `・實量 ${fmt(rf.meas)}・<span class="${Math.abs(rf.meas - rf.len) > 0.02 ? 'warn' : ''}">差 ${fmt(Math.abs(rf.meas - rf.len))}</span>` : ''}（${S.settings.unit}）</div>` : '<div class="sub" style="margin-top:6px">站在斜牆終點的牆角，測距儀垂直打向上面兩面牆各量一次</div>'}</div>`
+      : `<div class="row" style="margin-top:6px"><button class="btn sm" style="border-color:#7b3fb5;color:#7b3fb5" data-act="refAdd" data-i="${i}">📍 用垂直距離定位終點</button></div>`;
     const turn = (r.shape === 'draw' && num(w.dir) !== null) ? (isAxis(w.dir) ? `<span class="sub">方向 ${Math.round(w.dir)}°</span>`
+      : w.endRef ? `<span class="sub" style="color:#7b3fb5">斜牆・由終點定位決定</span>`
       : c.auto && c.auto.k === i ? `<span class="sub" style="color:#7b3fb5">斜牆・角度由其他牆推算 ${c.auto.ang.toFixed(1)}°${c.complete ? '・推算長 ' + fmt(c.auto.len) : ''}</span>`
       : `<span class="sub" style="color:#7b3fb5">斜牆角度</span><input type="number" inputmode="decimal" step="0.1" style="width:90px" value="${(num(w.ang) ?? w.dir).toFixed(1)}" data-ch="wAng" data-i="${i}"><span class="sub">°</span>`)
       : (r.shape !== 'rect' && !isLast) ? `<div class="seg"><button class="${w.turn === 'R' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="R">右轉↱</button><button class="${w.turn === 'L' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="L">左轉↰</button></div>` : '';
-    const ops = w.openings.map(o => `<div class="op"><div class="row"><b style="font-size:14px">${{ door: '🚪 門', window: '🪟 窗', open: '⬜ 開口' }[o.type] || '🚪 門'}</b><span class="grow"></span><button class="btn sm danger" data-act="delO" data-i="${i}" data-id="${o.id}">刪除</button></div>
+    const ops = w.openings.map(o => `<div class="op" data-oid="${o.id}"><div class="row"><b style="font-size:14px">${{ door: '🚪 門', window: '🪟 窗', open: '⬜ 開口' }[o.type] || '🚪 門'}</b><span class="sub">${o.type !== 'open' ? esc(opDesc(o)) : ''}</span><span class="grow"></span><button class="btn sm danger" data-act="delO" data-i="${i}" data-id="${o.id}">刪除</button></div>
       <div class="row"><span class="lbl">距起點</span>${mbtn(o, 'pos', `第${i + 1}面牆 ${OPN(o.type)} 距牆起點`, rid, 'mini')}<span class="lbl">寬</span>${mbtn(o, 'w', `第${i + 1}面牆 ${OPN(o.type)} 寬度`, rid, 'mini')}</div>
-      <div class="row"><span class="lbl">高</span>${mbtn(o, 'h', `第${i + 1}面牆 ${OPN(o.type)} 高度`, rid, 'mini')}${o.type === 'window' ? `<span class="lbl">台度</span>${mbtn(o, 'sill', `第${i + 1}面牆 窗 台度`, rid, 'mini')}` : ''}</div></div>`).join('');
+      <div class="row"><span class="lbl">高</span>${mbtn(o, 'h', `第${i + 1}面牆 ${OPN(o.type)} 高度`, rid, 'mini')}${o.type === 'window' ? `<span class="lbl">台度</span>${mbtn(o, 'sill', `第${i + 1}面牆 窗 台度`, rid, 'mini')}` : ''}</div>${opTypeUI(r, i, o)}</div>`).join('');
     const hl = tgtId && (tgtId === w.id || w.openings.some(o => o.id === tgtId)) ? ' hl' : '';
     return `<div class="wall${hl}"><div class="row"><span class="wnum">${i + 1}</span><span class="grow" style="font-size:14px">${esc(wallLabel(r, i))}${r.shape === 'rect' && i >= 2 && num(w.len) === null ? `<div class="sub">= 第${i - 1}面 ${fmt(c.lens[i])}（可複量檢核）</div>` : ''}</span>${mbtn(w, 'len', wallLabel(r, i), rid)}</div>
-    <div class="row">${turn}<span class="grow"></span><button class="btn sm" data-act="addO" data-i="${i}" data-v="door">＋門</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="window">＋窗</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="open">＋開口</button></div>${ops}</div>`;
+    <div class="row">${turn}<span class="grow"></span><button class="btn sm" data-act="addO" data-i="${i}" data-v="door">＋門</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="window">＋窗</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="open">＋開口</button></div>${refBlock}${ops}</div>`;
   }).join('');
   const wallOpts = i => r.walls.map((_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>第${k + 1}面牆</option>`).join('');
   const toilet = r.type === 'toilet' ? `<div class="card"><h3>衛浴設備</h3>
@@ -594,6 +612,8 @@ function drawPlan(g, W, Hc, room, c, tWall, minX, maxX, minY, maxY) {
   const s = T(c.pts[0][0], c.pts[0][1]); g.fillStyle = '#2e8b57'; g.beginPath(); g.arc(s[0], s[1], 6, 0, 7); g.fill();
   const fr0 = wallFrame(c, 0); const e = T(c.pts[0][0] + fr0.u[0] * Math.min(0.6, fr0.L * 0.4), c.pts[0][1] + fr0.u[1] * Math.min(0.6, fr0.L * 0.4));
   g.strokeStyle = '#2e8b57'; g.lineWidth = 2; g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(e[0], e[1]); g.stroke(); g.lineWidth = 1;
+  (c.refs || []).forEach(rf => { const q = T(rf.q[0], rf.q[1]); [[rf.a, rf.d1], [rf.b, rf.d2]].forEach(([k, d]) => { const fr = wallFrame(c, k < rf.i ? k : k); const t = (rf.q[0] - fr.a[0]) * fr.u[0] + (rf.q[1] - fr.a[1]) * fr.u[1]; const ft = T(fr.a[0] + fr.u[0] * t, fr.a[1] + fr.u[1] * t);
+    g.strokeStyle = '#7b3fb5'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(ft[0], ft[1]); g.stroke(); g.setLineDash([]); g.font = '10px sans-serif'; label(g, (q[0] + ft[0]) / 2, (q[1] + ft[1]) / 2, fmt(d), '#7b3fb5'); g.font = '12px sans-serif'; }); g.fillStyle = '#7b3fb5'; g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); });
   if (tWall >= 0) { const fr = wallFrame(c, tWall); const L = Math.min(0.8, fr.L * 0.45); const a = T(fr.a[0] - fr.n[0] * 0.12 / 1, fr.a[1] - fr.n[1] * 0.12), b = T(fr.a[0] + fr.u[0] * L - fr.n[0] * 0.12, fr.a[1] + fr.u[1] * L - fr.n[1] * 0.12);
     g.strokeStyle = '#2e8b57'; g.fillStyle = '#2e8b57'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); const an = Math.atan2(b[1] - a[1], b[0] - a[0]); g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] - 9 * Math.cos(an - 0.45), b[1] - 9 * Math.sin(an - 0.45)); g.lineTo(b[0] - 9 * Math.cos(an + 0.45), b[1] - 9 * Math.sin(an + 0.45)); g.closePath(); g.fill(); g.lineWidth = 1;
     const sa = T(fr.a[0], fr.a[1]); g.beginPath(); g.arc(sa[0], sa[1], 5, 0, 7); g.fill(); label(g, sa[0] - fr.n[0] * 20 - fr.u[0] * 14, sa[1] - fr.n[1] * 20 - fr.u[1] * 14, '起點', '#2e8b57'); }
@@ -844,9 +864,10 @@ function wallMenu(r, i) {
 function addOpening(r, i, t) { const o = { id: uid(), type: t, pos: null, w: null, h: null, sill: t === 'window' ? null : 0 }; r.walls[i].openings.push(o); S.selWall = i; save(); render(); setQueue(openingSeq(r, i, o), true); }
 function openingMenu(r, i, o) {
   S.selWall = i; const nm = OPN(o.type);
-  const d = `寬 ${fmt(o.w)}・高 ${fmt(o.h)}${o.type === 'window' ? '・台度 ' + fmt(o.sill) : ''}・位置 ${fmt(o.pos)}（${S.settings.unit}）`;
+  const d = `${o.type !== 'open' ? opDesc(o) + '<br>' : ''}寬 ${fmt(o.w)}・高 ${fmt(o.h)}${o.type === 'window' ? '・台度 ' + fmt(o.sill) : ''}・位置 ${fmt(o.pos)}（${S.settings.unit}）`;
   menu(`第${i + 1}面牆的${nm}`, d, [
     { t: '📏 重新量測全部', cls: 'pri', fn: () => setQueue(openingSeq(r, i, o), true) },
+    ...(o.type !== 'open' ? [{ t: '✏️ 設定型式（' + (o.type === 'door' ? '開法、開向、氣窗' : '窗型') + '）', fn: () => { const el = document.querySelector(`[data-oid="${o.id}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 800); } } }] : []),
     ...['door', 'window', 'open'].filter(t => t !== o.type).map(t => ({ t: '改成' + OPN(t), fn: () => { o.type = t; o.sill = t === 'window' ? null : 0; save(); render(); if (t === 'window') setQueue([reg(o, 'sill', `第${i + 1}面牆 窗 台度`, r.id)]); } })),
     { t: '🗑 刪除', cls: 'danger', fn: () => { const w = r.walls[i]; w.openings = w.openings.filter(x => x !== o); S.queue = []; save(); render(); } },
   ]);
@@ -956,9 +977,9 @@ function drawFloor(fast) {
   if (fast) Gs.forEach(G => { const O = offsetPoly(G, T); g.beginPath(); O.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.strokeStyle = '#555'; g.stroke(); });
   else { const M = massPoly(Gs, T); g.fillStyle = '#5b6068'; g.beginPath(); M.polys.forEach(pg => pg.forEach(rg => rg.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }) || g.closePath())); g.fill('evenodd'); }
   Gs.forEach(G => {
-    G.ops.forEach(op => { const a = P(op.p1), b = P(op.p2); if (op.o.link && op.o.link < op.o.id && op.o.type !== 'window') return; if (op.o.type === 'door') { const hinge = a, rr = op.w * s; const inn = [-op.e.n[0], -op.e.n[1]]; const leaf = [hinge[0] + inn[0] * rr, hinge[1] + inn[1] * rr]; g.strokeStyle = '#8a5a2b'; g.lineWidth = 2; g.beginPath(); g.moveTo(hinge[0], hinge[1]); g.lineTo(leaf[0], leaf[1]); g.stroke(); g.lineWidth = 1; const a1 = Math.atan2(op.e.u[1], op.e.u[0]), a2 = Math.atan2(inn[1], inn[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; g.beginPath(); g.arc(hinge[0], hinge[1], rr, a1, a2, d < 0); g.stroke(); }
-      else if (op.o.type === 'open') { const t = T * s; g.strokeStyle = '#9aa0a6'; g.setLineDash([4, 3]); for (const k of [0, 1]) { g.beginPath(); g.moveTo(a[0] + op.e.n[0] * t * k, a[1] + op.e.n[1] * t * k); g.lineTo(b[0] + op.e.n[0] * t * k, b[1] + op.e.n[1] * t * k); g.stroke(); } g.setLineDash([]); }
-      else { const t = T * s; g.strokeStyle = '#2f8fd8'; g.lineWidth = 2; for (const k of [0.33, 0.67]) { g.beginPath(); g.moveTo(a[0] + op.e.n[0] * t * k, a[1] + op.e.n[1] * t * k); g.lineTo(b[0] + op.e.n[0] * t * k, b[1] + op.e.n[1] * t * k); g.stroke(); } g.lineWidth = 1; } });
+    G.ops.forEach(op => { const a = P(op.p1), b = P(op.p2); if (op.o.link && op.o.link < op.o.id && op.o.type !== 'window') return;
+      if (op.o.type === 'open') { const t = T * s; g.strokeStyle = '#9aa0a6'; g.setLineDash([4, 3]); for (const k of [0, 1]) { g.beginPath(); g.moveTo(a[0] + op.e.n[0] * t * k, a[1] + op.e.n[1] * t * k); g.lineTo(b[0] + op.e.n[0] * t * k, b[1] + op.e.n[1] * t * k); g.stroke(); } g.setLineDash([]); }
+      else drawSym(g, opSym(op, T), P, op.o.type === 'door' ? '#8a5a2b' : '#2f8fd8'); });
     G.fx.forEach(F => { poly(g, F.B.map(P), '#fff', '#4a6fa5'); });
     const ce = labelPt(G); const q = P(ce); g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1f3a5f'; g.fillText(G.r.name, q[0], q[1] - 8); g.font = '11px sans-serif'; g.fillStyle = '#555'; g.fillText(fa(G.area) + ' m²', q[0], q[1] + 8);
     if (G.r.id === S.fsel) { g.beginPath(); G.P.forEach((p, i) => { const qq = P(p); i ? g.lineTo(qq[0], qq[1]) : g.moveTo(qq[0], qq[1]); }); g.closePath(); g.strokeStyle = '#e8772e'; g.lineWidth = 3; g.stroke(); g.lineWidth = 1; }
@@ -1051,18 +1072,11 @@ function buildDXF(p) {
     Gs.forEach(G => {
       G.ops.forEach(op => {
         const { e, p1, p2 } = op; const n = e.n, inn = [-n[0], -n[1]];
-        if (op.o.type === 'door') {
-          if (op.o.link && op.o.link < op.o.id) return; // 成對的門只畫一次
-          const leaf = [p1[0] + inn[0] * op.w, p1[1] + inn[1] * op.w]; LINE('DOOR', p1, leaf);
-          const ang = v => Math.atan2(-v[1], v[0]) * 180 / Math.PI; let a1 = ang(e.u), a2 = ang(inn); const d = ((a2 - a1) % 360 + 360) % 360; if (Math.abs(d - 90) > 1) [a1, a2] = [a2, a1];
-          ARC('DOOR', p1, op.w, (a1 + 360) % 360, (a2 + 360) % 360);
-        } else if (op.o.type === 'open') {
-          if (op.o.link && op.o.link < op.o.id) return;
-        } else {
-          for (const k of [0, 0.33, 0.67, 1]) LINE('WINDOW', [p1[0] + n[0] * T * k, p1[1] + n[1] * T * k], [p2[0] + n[0] * T * k, p2[1] + n[1] * T * k]);
-        }
+        if (op.o.type !== 'window' && op.o.link && op.o.link < op.o.id) return; // 成對的門／開口只畫一次
+        if (op.o.type !== 'open') { const sym = opSym(op, T); const ly = op.o.type === 'door' ? 'DOOR' : 'WINDOW'; sym.lines.forEach(([a, b]) => LINE(ly, a, b));
+          const ang = v => Math.atan2(-v[1], v[0]) * 180 / Math.PI; sym.arcs.forEach(ar => { let a1 = ang(ar.from), a2 = ang(ar.to); const d = ((a2 - a1) % 360 + 360) % 360; if (d > 180) [a1, a2] = [a2, a1]; ARC(ly, ar.c, ar.r, (a1 + 360) % 360, (a2 + 360) % 360); }); }
         const mid = [(p1[0] + p2[0]) / 2 + inn[0] * 0.25, (p1[1] + p2[1]) / 2 + inn[1] * 0.25];
-        TEXT('TEXT', mid, 0.1, `${{ door: 'D', window: 'W', open: 'O' }[op.o.type] || 'D'} ${fmt(op.w)}x${fmt(op.h)}${op.o.type === 'window' ? ' 台' + fmt(op.sill) : ''}`, readable(e.u));
+        TEXT('TEXT', mid, 0.1, `${{ door: 'D', window: 'W', open: 'O' }[op.o.type] || 'D'} ${op.o.type !== 'open' ? opDesc(op.o) + ' ' : ''}${fmt(op.w)}x${fmt(op.h)}${op.o.type === 'window' ? ' 台' + fmt(op.sill) : ''}`, readable(e.u));
       });
       G.fx.forEach(F => { for (let k = 0; k < 4; k++) LINE('FIXTURE', F.B[k], F.B[(k + 1) % 4]); const c = [(F.B[0][0] + F.B[2][0]) / 2, (F.B[0][1] + F.B[2][1]) / 2]; TEXT('FIXTURE', c, 0.08, F.f.type); });
       G.E.forEach(e => { // 室內尺寸線
@@ -1120,7 +1134,7 @@ function buildDAE(p) {
       pg.forEach(rg => rg.forEach((a, i) => { const b = rg[(i + 1) % rg.length]; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let nn = [dy / L, -dx / L]; const mid = [(a[0] + b[0]) / 2 + nn[0] * 0.003, (a[1] + b[1]) / 2 + nn[1] * 0.003]; if (pipHoles(mid[0], mid[1], pg)) nn = [-nn[0], -nn[1]];
         quad(wm, Wp(a[0], a[1], 0), Wp(b[0], b[1], 0), Wp(b[0], b[1], H), Wp(a[0], a[1], H), [nn[0], -nn[1], 0]); }));
     });
-    Gs.forEach(G => G.ops.forEach(op => { if (op.o.link && op.o.link < op.o.id) return; const q = opQuad(op, T, 0); prism(wm, q, Math.min(H, op.sill + op.h), H); if (op.sill > 0) prism(wm, q, 0, Math.min(op.sill, H)); }));
+    Gs.forEach(G => G.ops.forEach(op => { if (op.o.link && op.o.link < op.o.id) return; const q = opQuad(op, T, 0); const tr = op.o.type === 'door' && op.o.transom ? (num(op.o.transomH) ?? 0.4) : 0; if (tr) { prism(wm, q, Math.min(H, op.h), Math.min(H, op.h + 0.05)); prism(wm, q, Math.min(H, op.h + 0.05 + tr), H); } else prism(wm, q, Math.min(H, op.sill + op.h), H); if (op.sill > 0) prism(wm, q, 0, Math.min(op.sill, H)); }));
     const kids = [{ name: '牆', geo: addGeom(f.name + '牆', wm, 'wall'), mat: 'wall' }];
     Gs.forEach(G => { const fm = mesh(); earcut(G.P).forEach(t => { const [a, b, c] = t.map(i => G.P[i]); tri(fm, Wp(a[0], a[1], 0.002), Wp(b[0], b[1], 0.002), Wp(c[0], c[1], 0.002), [0, 0, 1]); });
       const xm = mesh(); G.fx.forEach(F => prism(xm, F.B, 0, F.h));
@@ -1184,6 +1198,56 @@ function newFromOpening(f, rA, oA) {
   menu('房間類型', name, [{ t: '一般', cls: 'pri', fn: () => start('general') }, { t: '廁所', cls: 'pri', fn: () => start('toilet') }]);
 }
 
+// =========================================================
+//  門窗型式與平面符號
+// =========================================================
+const WSTY = ['橫拉窗（2扇）', '橫拉窗（4扇）', '推射窗', '外推窗', '內倒窗', '固定窗', '百葉窗', '氣密窗', '其他'];
+const DSTY = ['單開', '雙開', '子母門', '單拉門', '雙拉門', '折門', '其他'];
+const DMAT = ['', '鋁門', '木門', '鋼門', '防火門', '玻璃門', '無障礙門', '其他'];
+const hasHinge = st => st === '單開' || st === '子母門' || st === '其他';
+const hasSwing = st => st === '單開' || st === '雙開' || st === '子母門' || st === '其他';
+function opDesc(o) {
+  if (o.type === 'window') { const st = o.style || WSTY[0]; return st === '其他' && o.note ? o.note : st; }
+  if (o.type === 'door') { const st = o.style || '單開'; let s = st === '其他' && o.note ? o.note : st; if (hasHinge(st)) s += '・' + (o.hinge === 'R' ? '右開' : '左開'); if (hasSwing(st)) s += '・' + (o.swing === 'out' ? '外開' : '內開'); if (o.transom) s += '・氣窗' + (num(o.transomH) !== null ? ' ' + fmt(o.transomH) : ''); if (o.mat) s += '・' + o.mat; return s; }
+  return '開口';
+}
+// 回傳平面座標的線段與圓弧；t＝沿牆距 p1，k＝自室內牆線往外（外法線方向）的距離
+function opSym(op, T) {
+  const o = op.o, e = op.e, w = op.w; const Pm = (t, k) => [op.p1[0] + e.u[0] * t + e.n[0] * k, op.p1[1] + e.u[1] * t + e.n[1] * k];
+  const L = [], A = [];
+  if (o.type === 'door') {
+    const st = o.style || '單開'; const out = o.swing === 'out'; const base = out ? T : 0, sg = out ? 1 : -1;
+    const leaf = (h, dir, len) => { const H = Pm(h, base), tip = Pm(h, base + sg * len), cl = Pm(h + dir * len, base); L.push([H, tip]); A.push({ c: H, r: len, from: [cl[0] - H[0], cl[1] - H[1]], to: [tip[0] - H[0], tip[1] - H[1]] }); };
+    if (st === '雙開') { leaf(0, 1, w / 2); leaf(w, -1, w / 2); }
+    else if (st === '子母門') { const big = w * 2 / 3; if (o.hinge === 'R') { leaf(w, -1, big); leaf(0, 1, w - big); } else { leaf(0, 1, big); leaf(w, -1, w - big); } }
+    else if (st === '單拉門') { L.push([Pm(-0.04, T * 0.5), Pm(w + 0.04, T * 0.5)], [Pm(w + 0.04, T * 0.35), Pm(w + 0.04, T * 0.65)]); }
+    else if (st === '雙拉門') { L.push([Pm(-0.04, T * 0.35), Pm(w / 2 + 0.04, T * 0.35)], [Pm(w / 2 - 0.04, T * 0.65), Pm(w + 0.04, T * 0.65)]); }
+    else if (st === '折門') { const d = Math.min(0.15, w / 5); let pr = Pm(0, base); for (let k = 1; k <= 4; k++) { const pt = Pm(w * k / 4, base + (k % 2 ? sg * d : 0)); L.push([pr, pt]); pr = pt; } }
+    else { if (o.hinge === 'R') leaf(w, -1, w); else leaf(0, 1, w); }
+  } else if (o.type === 'window') {
+    const st = o.style || WSTY[0]; L.push([Pm(0, 0), Pm(w, 0)], [Pm(0, T), Pm(w, T)]);
+    if (st === '橫拉窗（2扇）') L.push([Pm(0, T * 0.4), Pm(w * 0.55, T * 0.4)], [Pm(w * 0.45, T * 0.6), Pm(w, T * 0.6)]);
+    else if (st === '橫拉窗（4扇）') for (let k = 0; k < 4; k++) L.push([Pm(Math.max(0, w * k / 4 - 0.03), T * (k % 2 ? 0.6 : 0.4)), Pm(Math.min(w, w * (k + 1) / 4 + 0.03), T * (k % 2 ? 0.6 : 0.4))]);
+    else if (st === '固定窗') L.push([Pm(0, T / 2), Pm(w, T / 2)]);
+    else { L.push([Pm(0, T * 0.33), Pm(w, T * 0.33)], [Pm(0, T * 0.67), Pm(w, T * 0.67)]); if (st === '推射窗' || st === '外推窗') { const m = Pm(w / 2, T), q = Pm(w / 2, T + Math.min(0.25, w / 3)); L.push([Pm(w * 0.2, T), q], [q, Pm(w * 0.8, T)]); } }
+  }
+  return { lines: L, arcs: A };
+}
+function drawSym(g, sym, P, col) { g.strokeStyle = col; g.lineWidth = 1.6; sym.lines.forEach(([a, b]) => { const p = P(a), q = P(b); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); });
+  sym.arcs.forEach(ar => { const c = P(ar.c); const c2 = P([ar.c[0] + ar.r, ar.c[1]]); const rr = Math.hypot(c2[0] - c[0], c2[1] - c[1]); const a1 = Math.atan2(ar.from[1], ar.from[0]), a2 = Math.atan2(ar.to[1], ar.to[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; g.beginPath(); g.arc(c[0], c[1], rr, a1, a2, d < 0); g.stroke(); }); g.lineWidth = 1; }
+function opById(r, id) { for (let i = 0; i < r.walls.length; i++) { const o = r.walls[i].openings.find(x => x.id === id); if (o) return { o, i }; } return null; }
+function opTypeUI(r, i, o) {
+  const sel = (ch, list, v) => `<select data-ch="${ch}" data-id="${o.id}">${list.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${x || '（用途）'}</option>`).join('')}</select>`;
+  const segB = (act, v, opts) => `<div class="seg">${opts.map(([k, t]) => `<button class="${v === k ? 'on' : ''}" data-act="${act}" data-id="${o.id}" data-v="${k}">${t}</button>`).join('')}</div>`;
+  if (o.type === 'window') { const st = o.style || WSTY[0]; return `<div class="row"><span class="lbl">窗型</span>${sel('oStyle', WSTY, st)}${st === '其他' ? `<input type="text" style="width:auto" class="grow" placeholder="窗型說明" value="${esc(o.note || '')}" data-ch="oNote" data-id="${o.id}">` : ''}</div>`; }
+  if (o.type === 'door') { const st = o.style || '單開';
+    return `<div class="row"><span class="lbl">開法</span>${sel('oStyle', DSTY, st)}${st === '其他' ? `<input type="text" style="width:auto" class="grow" placeholder="門型說明" value="${esc(o.note || '')}" data-ch="oNote" data-id="${o.id}">` : ''}${sel('oMat', DMAT, o.mat || '')}</div>
+    ${hasHinge(st) || hasSwing(st) ? `<div class="row">${hasHinge(st) ? segB('oHinge', o.hinge === 'R' ? 'R' : 'L', [['L', '左開'], ['R', '右開']]) : ''}${hasSwing(st) ? segB('oSwing', o.swing === 'out' ? 'out' : 'in', [['in', '內開'], ['out', '外開']]) : ''}</div>` : ''}
+    <div class="row"><label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" data-ch="oTransom" data-id="${o.id}" ${o.transom ? 'checked' : ''}>上方有氣窗</label>${o.transom ? `<span class="lbl">氣窗高</span>${mbtn(o, 'transomH', `第${i + 1}面牆 門 氣窗高度`, r.id, 'mini')}` : ''}</div>
+    ${hasHinge(st) ? '<div class="sub">左開／右開：站在房間內面向這面牆，門鉸鏈在左手邊＝左開</div>' : ''}`; }
+  return '';
+}
+
 // ---------- 設定 ----------
 function vSettings() {
   const st = S.settings; const sg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button class="${st[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
@@ -1216,6 +1280,16 @@ const ACT = {
   rShape(el) { const { r } = findRoom(S.view.id); const v = el.dataset.v;
     if (v === 'draw') { const ex = r.shape === 'draw' && r.sketch && r.sketch.length >= 3; S.draw = { pts: ex ? r.sketch.map(q => q.slice()) : [], closed: ex, mode: ex && r.sketch.some((q, i) => !axisSeg(q, r.sketch[(i + 1) % r.sketch.length])) ? 'free' : 'ortho', link: null, doorWall: null }; return go({ name: 'draw', roomId: r.id }); }
     if (v === r.shape) return; const has = r.walls.some(w => num(w.len) !== null || w.openings.length); if (has && !confirm('換形狀會清除目前的牆面尺寸與門窗，確定？')) return; r.shape = v; r.startDir = 0; r.sketch = null; r.walls = newWalls(v); r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, r.walls.length - 1)); S.queue = []; save(); render(); },
+  oHinge(el) { const { r } = findRoom(S.view.id); const f = opById(r, el.dataset.id); if (f) { f.o.hinge = el.dataset.v; save(); render(); } },
+  oSwing(el) { const { r } = findRoom(S.view.id); const f = opById(r, el.dataset.id); if (f) { f.o.swing = el.dataset.v; save(); render(); } },
+  refAdd(el) { const { r } = findRoom(S.view.id); const i = +el.dataset.i; const c = calcRoom(r, { placeholder: true }); const q = c.pts[i + 1]; const n = r.walls.length;
+    const ok = k => k !== i && (k < i || k === n - 1) && num(r.walls[k].dir) !== null && isAxis(r.walls[k].dir);
+    const cand = r.walls.map((_, k) => k).filter(ok).map(k => { const fr = wallFrame(c, k); const d = Math.abs((q[0] - fr.a[0]) * fr.n[0] + (q[1] - fr.a[1]) * fr.n[1]); return { k, d, u: fr.u }; }).sort((a, b) => a.d - b.d);
+    const A = cand[0], B = A && cand.find(x => Math.abs(x.u[0] * A.u[0] + x.u[1] * A.u[1]) < 0.5);
+    if (!A || !B) return toast('找不到兩面可當參考的直牆（需編號在前或最後一面牆）', 3500);
+    r.walls[i].endRef = { id: uid(), a: A.k, b: B.k, d1: null, d2: null }; save(); render();
+    setQueue([reg(r.walls[i].endRef, 'd1', `第${i + 1}面牆終點 距第${A.k + 1}面牆垂直距離`, r.id), reg(r.walls[i].endRef, 'd2', `第${i + 1}面牆終點 距第${B.k + 1}面牆垂直距離`, r.id)], true); },
+  refDel(el) { const { r } = findRoom(S.view.id); delete r.walls[+el.dataset.i].endRef; S.queue = []; save(); render(); },
   turn(el) { const { r } = findRoom(S.view.id); r.walls[+el.dataset.i].turn = el.dataset.v; save(); render(); },
   wAdd() { const { r } = findRoom(S.view.id); r.walls.push({ id: uid(), len: null, turn: 'R', openings: [] }); save(); render(); },
   wDel() { const { r } = findRoom(S.view.id); if (r.walls.length <= 3) return toast('至少要 3 面牆'); const w = r.walls[r.walls.length - 1]; if ((num(w.len) !== null || w.openings.length) && !confirm('刪除最後一面牆？')) return; r.walls.pop(); r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, r.walls.length - 1)); save(); render(); },
@@ -1252,6 +1326,11 @@ document.addEventListener('change', e => {
   const room = () => findRoom(v.name === 'photo' ? v.roomId : v.id).r;
   if (k === 'rName') { room().name = el.value; $('#title').textContent = el.value; }
   if (k === 'rNote') room().note = el.value;
+  if (['oStyle', 'oNote', 'oMat', 'oTransom'].includes(k)) { const rr = room(); const f = opById(rr, el.dataset.id); if (f) { const o = f.o;
+      if (k === 'oStyle') o.style = el.value; if (k === 'oNote') o.note = el.value; if (k === 'oMat') o.mat = el.value;
+      if (k === 'oTransom') { o.transom = el.checked; if (o.transom) { save(); render(); setQueue([reg(o, 'transomH', `第${f.i + 1}面牆 門 氣窗高度`, rr.id)]); return; } }
+      if (k !== 'oNote') render(); } }
+  if (k === 'refA' || k === 'refB') { const w = room().walls[+el.dataset.i]; w.endRef[k === 'refA' ? 'a' : 'b'] = +el.value; render(); }
   if (k === 'wAng') { const w = room().walls[+el.dataset.i]; const v = parseFloat(el.value); w.ang = isFinite(v) ? ((v % 360) + 360) % 360 : null; render(); }
   if (k === 'wallT') { const v = parseFloat(el.value); if (isFinite(v) && v > 0) { S.settings.wallT = v / U().f; toast('牆厚已設為 ' + fmt(S.settings.wallT) + ' ' + S.settings.unit); } }
   if (k.startsWith('fx')) { const fx = room().fixtures.find(x => x.id === el.dataset.id); if (k === 'fxType') fx.type = el.value; if (k === 'fxWall') fx.wall = +el.value; if (k === 'fxNote') fx.note = el.value; if (k !== 'fxNote') render(); }
@@ -1289,7 +1368,7 @@ function buildXlsx(p) {
   const L = m => num(m) === null ? null : { v: +(m * uf).toFixed(U().d), s: us };
   const A = a => num(a) === null ? null : { v: +a.toFixed(4), s: 2 };
   const s1 = [['樓層', '房間', '類型', '形狀', '牆數', `周長(${u})`, `淨高(${u})`, '地板面積(m²)', '天花板面積(m²)', '牆面積-毛(m²)', '開口面積(m²)', '牆面積-淨(m²)', `壁磚高度(${u})`, '地坪磚面積(m²)', '壁磚面積(m²)', `閉合誤差(${u})`, '狀態', '備註']];
-  const s2 = [['樓層', '房間', '牆編號', `牆長(${u})`, '轉向', '開口類型', `距牆起點(${u})`, `寬(${u})`, `高(${u})`, `台度(${u})`, '開口面積(m²)']];
+  const s2 = [['樓層', '房間', '牆編號', `牆長(${u})`, '轉向', '開口類型', `距牆起點(${u})`, `寬(${u})`, `高(${u})`, `台度(${u})`, '開口面積(m²)', '型式', '開法／開向', `氣窗高(${u})`, '用途／說明']];
   const s3 = [['樓層', '房間', '設備', '所在牆', `中心距牆起點(${u})`, '備註']];
   const s4 = [['樓層', '房間', '照片', '標註', `數值(${u})`]];
   const tot = { area: 0, gross: 0, open: 0, net: 0, tile: 0, floorTile: 0 };
@@ -1298,14 +1377,15 @@ function buildXlsx(p) {
     if (ok) { tot.area += c.area; if (c.gross !== null) { tot.gross += c.gross; tot.net += c.net; } tot.open += c.openArea; if (t) { tot.floorTile += c.area; if (c.tileArea !== null) tot.tile += c.tileArea; } }
     s1.push([f.name, r.name, t ? '廁所' : '一般', SHAPE[r.shape], r.walls.length, ok ? L(c.perim) : null, L(r.height), ok ? A(c.area) : null, ok ? A(c.area) : null, ok ? A(c.gross) : null, A(c.openArea), ok ? A(c.net) : null, t ? L(r.tileH) : null, t && ok ? A(c.area) : null, t && ok ? A(c.tileArea) : null, ok ? L(c.closeErr) : null, ok ? (c.closeErr > 0.02 ? '閉合誤差偏大' : '完成') : '未量完', r.note || null]);
     r.walls.forEach((w, i) => {
-      s2.push([f.name, r.name, i + 1, L(c.lens[i]), r.shape === 'rect' || i === r.walls.length - 1 ? null : (w.turn === 'R' ? '右轉' : '左轉'), null, null, null, null, null, null]);
-      w.openings.forEach(o => s2.push([f.name, r.name, i + 1, null, null, OPN(o.type), L(o.pos), L(o.w), L(o.h), L(o.type === 'window' ? o.sill : 0), num(o.w) !== null && num(o.h) !== null ? A(o.w * o.h) : null]));
+      s2.push([f.name, r.name, i + 1, L(c.lens[i]), r.shape === 'draw' && num(w.dir) !== null ? Math.round(wallHeadings(r)[i] * 10) / 10 + '°' + (isAxis(w.dir) ? '' : '（斜）') : (r.shape === 'rect' || i === r.walls.length - 1 ? null : (w.turn === 'R' ? '右轉' : '左轉')), null, null, null, null, null, null]);
+      if (w.endRef) s2.push([f.name, r.name, i + 1, null, `終點定位：距第${w.endRef.a + 1}面牆 ${fmt(w.endRef.d1)}、距第${w.endRef.b + 1}面牆 ${fmt(w.endRef.d2)}（${u}）`, null, null, null, null, null, null]);
+      w.openings.forEach(o => s2.push([f.name, r.name, i + 1, null, null, OPN(o.type), L(o.pos), L(o.w), L(o.h), L(o.type === 'window' ? o.sill : 0), num(o.w) !== null && num(o.h) !== null ? A(o.w * o.h) : null, o.type === 'window' ? (o.style || WSTY[0]) : o.type === 'door' ? (o.style || '單開') : null, o.type === 'door' ? [hasHinge(o.style || '單開') ? (o.hinge === 'R' ? '右開' : '左開') : '', hasSwing(o.style || '單開') ? (o.swing === 'out' ? '外開' : '內開') : ''].filter(Boolean).join('・') || null : null, o.type === 'door' && o.transom ? L(o.transomH) ?? '有' : null, [o.mat, o.note].filter(Boolean).join('・') || null]));
     });
     if (t) r.fixtures.forEach(fx => s3.push([f.name, r.name, fx.type, `第${fx.wall + 1}面牆`, L(fx.pos), fx.note || null]));
     r.photos.forEach((ph, k) => ph.lines.forEach(l => s4.push([f.name, r.name, k + 1, l.label, L(l.val)])));
   }));
   s1.push(['合計', null, null, null, null, null, null, A(tot.area), A(tot.area), A(tot.gross), A(tot.open), A(tot.net), null, A(tot.floorTile), A(tot.tile), null, null, null]);
-  const sheets = [['總表', s1, [8, 14, 6, 6, 6, 10, 10, 12, 12, 12, 12, 12, 11, 12, 12, 11, 12, 24]], ['牆面明細', s2, [8, 14, 8, 11, 6, 8, 12, 10, 10, 11, 12]], ['衛浴設備', s3, [8, 14, 8, 10, 16, 24]], ['照片標註', s4, [8, 14, 6, 14, 11]]];
+  const sheets = [['總表', s1, [8, 14, 6, 6, 6, 10, 10, 12, 12, 12, 12, 12, 11, 12, 12, 11, 12, 24]], ['牆面明細', s2, [8, 14, 8, 11, 14, 8, 12, 10, 10, 11, 12, 14, 12, 11, 16]], ['衛浴設備', s3, [8, 14, 8, 10, 16, 24]], ['照片標註', s4, [8, 14, 6, 14, 11]]];
   return xlsxPack(sheets);
 }
 function xmlEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ''); }
