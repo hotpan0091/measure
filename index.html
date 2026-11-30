@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.json">
+<title>量房</title>
+<style>
+:root{--pri:#1f3a5f;--acc:#e8772e;--ok:#2e8b57;--bg:#f3f4f6;--card:#fff;--line:#d9dce1;--txt:#1d232b;--sub:#6b7480}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:16px}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;background:var(--pri);color:#fff;padding:8px 8px;padding-top:calc(8px + env(safe-area-inset-top))}
+header h1{flex:1;font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;cursor:pointer}
+.icon{background:none;border:0;color:#fff;font-size:24px;width:38px;height:38px;border-radius:8px}
+.icon:active{background:rgba(255,255,255,.15)}
+.ble{border:1px solid rgba(255,255,255,.6);background:none;color:#fff;border-radius:18px;padding:6px 12px;font-size:14px}
+.ble.on{background:var(--ok);border-color:var(--ok)}
+main{padding:10px 10px 120px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--pri);display:flex;align-items:center;gap:6px}
+.card h3 .sp{flex:1}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row+.row{margin-top:8px}
+.grow{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-size:15px;color:var(--txt)}
+.btn:active{background:#eef}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:5px 9px;font-size:13px;border-radius:8px}
+.btn.danger{color:#c0392b}
+.btn.big{width:100%;padding:14px;font-size:17px;font-weight:600}
+input[type=text],input[type=number],textarea,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;color:var(--txt)}
+input[type=text]{width:100%}
+textarea{width:100%;min-height:60px}
+.seg{display:inline-flex;border:1px solid var(--pri);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:#fff;color:var(--pri);padding:7px 12px;font-size:14px}
+.seg button.on{background:var(--pri);color:#fff}
+.lbl{font-size:13px;color:var(--sub);min-width:56px}
+.m{display:inline-flex;align-items:baseline;gap:3px;justify-content:flex-end;min-width:96px;border:2px solid var(--line);background:#fafbfc;border-radius:9px;padding:7px 10px;font-size:17px;font-variant-numeric:tabular-nums;color:var(--txt)}
+.m small{font-size:11px;color:var(--sub)}
+.m.empty{color:#aab}
+.m.tgt{border-color:var(--acc);background:#fff4ec;box-shadow:0 0 0 3px rgba(232,119,46,.25)}
+.m.mini{min-width:74px;font-size:15px;padding:5px 7px}
+.wall{border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px}
+.wall.hl{border-color:var(--acc)}
+.wnum{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;font-size:13px;font-weight:700}
+.op{background:#f6f7f9;border-radius:8px;padding:6px;margin-top:6px}
+.tag{font-size:12px;border-radius:6px;padding:2px 6px;background:#e6edf5;color:var(--pri)}
+.tag.t{background:#e7f5ee;color:var(--ok)}
+.list .item{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.list .item .grow{cursor:pointer}
+.sub{font-size:13px;color:var(--sub)}
+#viewer{position:relative;background:#eef1f5;border-radius:10px;overflow:hidden}
+#viewer canvas{display:block;width:100%;height:280px;touch-action:none}
+#viewer .vt{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+#viewer .vi{position:absolute;left:8px;top:8px;font-size:12px;color:var(--sub)}
+table.res{width:100%;border-collapse:collapse;font-size:14px}
+table.res td{padding:5px 4px;border-bottom:1px solid #eee}
+table.res td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.warn{color:#c0392b}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs .th{width:96px;height:72px;border-radius:8px;background:#dde center/cover no-repeat;position:relative;cursor:pointer}
+.thumbs .th span{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:5px;padding:1px 5px}
+#mbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#22262c;color:#fff;padding:10px 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 8px rgba(0,0,0,.25)}
+#mbar .t1{font-size:13px;color:#ffb27a}
+#mbar .t2{font-size:19px;font-weight:700;margin:2px 0 8px}
+#mbar .row button{flex:1;border:0;border-radius:9px;padding:10px 4px;font-size:14px;background:#3a414b;color:#fff}
+#mbar .row button.acc{background:var(--acc)}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(20,24,30,.92);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+#modal[hidden]{display:none}
+#modal .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:380px}
+#modal .box h4{margin:0 0 10px}
+#modal input{width:100%;font-size:24px;padding:10px}
+pre.log{background:#111;color:#9f9;font-size:11px;padding:8px;border-radius:8px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+#phc{display:block;width:100%;background:#000;border-radius:10px}
+.flash{animation:fl .6s}
+@keyframes fl{0%{background:#ffe1c8}100%{background:#fafbfc}}
+</style>
+</head>
+<body>
+<header>
+  <button class="icon" id="btnBack" aria-label="返回">‹</button>
+  <h1 id="title">量房</h1>
+  <button class="ble" id="btnBle">連線 GLM</button>
+  <button class="icon" id="btnSet" aria-label="設定">⚙</button>
+</header>
+<main id="app"></main>
+<div id="mbar" hidden></div>
+<div id="toast"></div>
+<div id="modal" hidden></div>
+<input type="file" id="fPhoto" accept="image/*" capture="environment" hidden>
+<input type="file" id="fImport" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* =========================================================
+   量房 App — 第一階段
+   - Bosch GLM 50C 藍牙（Web Bluetooth）
+   - 單人語音連續量測、即時 3D / 平面
+   - 一般 / 廁所房間、照片標註、xlsx 匯出
+   ========================================================= */
+
+// ---------- 基本工具 ----------
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
+
+// ---------- 狀態 ----------
+const S = {
+  projects: [],
+  settings: { unit: 'cm', speech: true, autoNext: true },
+  view: { name: 'home' },
+  queue: [], done: [], seq: false,
+  last: null, log: [],
+  cam: { yaw: -0.7, pitch: 0.75, zoom: 1, mode: '3d' },
+  pendingPt: null,
+};
+let REG = {}; // tid -> {obj,key,label,roomId}
+
+// ---------- 儲存（IndexedDB） ----------
+const DB = {
+  _db: null,
+  open() { return this._db || (this._db = new Promise((res, rej) => { const r = indexedDB.open('measureapp', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); },
+  async del(k) { const db = await this.open(); return new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = () => res(); }); },
+};
+let saveTimer;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => DB.set('data', { projects: S.projects, settings: S.settings }).catch(e => toast('儲存失敗：' + e)), 300); }
+const PH = {}; // photo cache id -> dataURL
+async function getPhoto(id) { if (!PH[id]) PH[id] = await DB.get('ph:' + id); return PH[id]; }
+
+// ---------- 單位 ----------
+const UNIT = { mm: { f: 1000, d: 0, w: '毫米', s: 4 }, cm: { f: 100, d: 1, w: '公分', s: 3 }, m: { f: 1, d: 3, w: '公尺', s: 5 } };
+const U = () => UNIT[S.settings.unit];
+function fmt(m) { if (num(m) === null) return '—'; const u = U(); return (m * u.f).toFixed(u.d); }
+function fmtSay(m) { const u = U(); let v = (m * u.f).toFixed(u.d); if (u.d && /\.0+$/.test(v)) v = v.replace(/\.0+$/, ''); return v + u.w; }
+const fa = a => num(a) === null ? '—' : a.toFixed(2);
+
+// ---------- 資料模型 ----------
+const FIX = { '馬桶': [0.40, 0.70, 0.40], '小便斗': [0.40, 0.35, 0.60], '洗手台': [0.55, 0.45, 0.80], '拖布盆': [0.50, 0.45, 0.40], '其他': [0.30, 0.30, 0.30] };
+const SHAPE = { rect: '矩形', L: 'L型', custom: '自訂' };
+function newWalls(shape) {
+  const turns = shape === 'L' ? ['R', 'R', 'L', 'R', 'R', 'R'] : ['R', 'R', 'R', 'R'];
+  return turns.map(t => ({ id: uid(), len: null, turn: t, openings: [] }));
+}
+function newRoom(name) { return { id: uid(), name, type: 'general', shape: 'rect', walls: newWalls('rect'), height: null, tileH: null, fixtures: [], photos: [], note: '' }; }
+function findRoom(id) { for (const p of S.projects) for (const f of p.floors) for (const r of f.rooms) if (r.id === id) return { p, f, r }; return null; }
+function findProject(id) { return S.projects.find(p => p.id === id); }
+
+// ---------- 幾何計算 ----------
+// 平面座標：x 向右、y 向下；從起點往右（東）出發，R=右轉（順時針）
+function effLens(room, ph) {
+  const w = room.walls;
+  return w.map((x, i) => {
+    let v = num(x.len);
+    if (v === null && room.shape === 'rect' && i >= 2) v = num(w[i - 2].len);
+    if (v === null && ph) v = ph;
+    return v;
+  });
+}
+function calcRoom(room, opt = {}) {
+  const ph = opt.placeholder ? 1.5 : 0;
+  const lens = effLens(room, ph);
+  const missing = lens.map((v, i) => num(room.walls[i].len) === null && !(room.shape === 'rect' && i >= 2 && num(room.walls[i - 2].len) !== null));
+  const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  let h = 0, x = 0, y = 0; const pts = [[0, 0]];
+  lens.forEach((L, i) => { const d = dirs[((h % 4) + 4) % 4]; x += d[0] * (L || 0); y += d[1] * (L || 0); pts.push([x, y]); h += room.walls[i].turn === 'L' ? -1 : 1; });
+  const closeErr = Math.hypot(x, y);
+  let A = 0; for (let i = 0; i < pts.length - 1; i++) A += pts[i][0] * pts[i + 1][1] - pts[i + 1][0] * pts[i][1];
+  A /= 2;
+  const complete = lens.every(v => num(v) !== null && v > 0) && !missing.some(Boolean);
+  const perim = lens.reduce((a, b) => a + (b || 0), 0);
+  let area = Math.abs(A);
+  if (room.shape === 'rect' && num(lens[0]) !== null && num(lens[1]) !== null) area = lens[0] * lens[1];
+  const H = num(room.height) ?? (opt.placeholder ? 2.4 : null);
+  let openArea = 0, tileOpen = 0; const tH = num(room.tileH);
+  room.walls.forEach(w => w.openings.forEach(o => {
+    const ow = num(o.w), oh = num(o.h), os = o.type === 'door' ? 0 : (num(o.sill) ?? 0);
+    if (ow !== null && oh !== null) { openArea += ow * oh; if (tH !== null) tileOpen += ow * Math.max(0, Math.min(os + oh, tH) - os); }
+  }));
+  const gross = H !== null ? perim * H : null;
+  return {
+    pts, lens, missing, sign: A >= 0 ? 1 : -1, closeErr, complete, perim, area, H,
+    gross, openArea, net: gross !== null ? gross - openArea : null,
+    tileH: tH, tileArea: tH !== null ? perim * tH - tileOpen : null,
+  };
+}
+function wallFrame(c, i) {
+  const a = c.pts[i], b = c.pts[i + 1]; const dx = b[0] - a[0], dy = b[1] - a[1]; const L = Math.hypot(dx, dy) || 1;
+  const u = [dx / L, dy / L]; const n = c.sign > 0 ? [u[1], -u[0]] : [-u[1], u[0]]; // 外法線
+  return { a, b, u, n, L };
+}
+
+// ---------- 量測目標 / 序列 ----------
+function reg(obj, key, label, roomId) { const tid = obj.id + ':' + key; REG[tid] = { obj, key, label, roomId }; return tid; }
+function mbtn(obj, key, label, roomId, cls = '') {
+  const tid = reg(obj, key, label, roomId); const v = obj[key];
+  const t = S.queue[0] === tid ? ' tgt' : '';
+  return `<button class="m ${cls}${num(v) === null ? ' empty' : ''}${t}" data-act="tgt" data-tid="${tid}">${fmt(v)}<small>${S.settings.unit}</small></button>`;
+}
+function wallLabel(room, i) { if (room.shape === 'rect') return ['長（第1面牆）', '寬（第2面牆）', '第3面牆（檢核）', '第4面牆（檢核）'][i]; return `第${i + 1}面牆`; }
+function roomSeq(room) {
+  const t = [];
+  room.walls.forEach((w, i) => { if (room.shape !== 'rect' || i < 2) t.push(reg(w, 'len', wallLabel(room, i), room.id)); });
+  t.push(reg(room, 'height', '淨高', room.id));
+  if (room.type === 'toilet') t.push(reg(room, 'tileH', '壁磚高度', room.id));
+  return t;
+}
+function openingSeq(room, wi, o) {
+  const nm = `第${wi + 1}面牆 ${o.type === 'door' ? '門' : '窗'}`;
+  const t = [reg(o, 'pos', nm + ' 距牆起點', room.id), reg(o, 'w', nm + ' 寬度', room.id), reg(o, 'h', nm + ' 高度', room.id)];
+  if (o.type === 'window') t.push(reg(o, 'sill', nm + ' 窗台高', room.id));
+  return t;
+}
+function setQueue(q, seq) {
+  S.queue = q; S.done = []; S.seq = !!seq;
+  if (q.length) { wake(true); announce(); } else wake(false);
+  render();
+}
+function announce(prefix = '') { const t = REG[S.queue[0]]; if (t) say(prefix + '請量' + t.label); else if (prefix) say(prefix + '完成'); }
+function applyValue(m, src) {
+  const tid = S.queue[0]; const t = REG[tid];
+  if (!t) { toast(`收到 ${fmt(m)} ${S.settings.unit}，請先點選要填入的欄位`); say(fmtSay(m)); return; }
+  t.obj[t.key] = m; save();
+  if (S.settings.autoNext || S.seq) { S.done.push(S.queue.shift()); }
+  const next = REG[S.queue[0]];
+  if (src === 'ble') say(fmtSay(m) + (next ? '，下一個，' + next.label : '，完成'));
+  if (!S.queue.length) wake(false);
+  render(true);
+}
+function onMeasure(m) {
+  S.last = m;
+  if (navigator.vibrate) navigator.vibrate(60);
+  applyValue(m, 'ble');
+}
+// 語音
+function say(t) {
+  if (!S.settings.speech || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {}
+}
+// 螢幕常亮
+let wakeLock = null;
+async function wake(on) { try { if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {} }
+
+// ---------- Bosch GLM 50C 藍牙 ----------
+const GLM = {
+  SVC: '02a6c0d0-0451-4000-b000-fb3210111989',
+  CHR: '02a6c0d1-0451-4000-b000-fb3210111989',
+  dev: null, chr: null, state: 'off',
+  log(dir, s) { S.log.unshift(new Date().toLocaleTimeString() + ' ' + dir + ' ' + s); S.log.length = Math.min(S.log.length, 60); if (S.view.name === 'settings') { const el = $('#log'); if (el) el.textContent = S.log.join('\n'); } },
+  setState(s) { this.state = s; const b = $('#btnBle'); b.classList.toggle('on', s === 'on'); b.textContent = s === 'on' ? '● GLM 已連線' : s === 'conn' ? '連線中…' : '連線 GLM'; },
+  async connect(all) {
+    if (!navigator.bluetooth) { toast('這個瀏覽器不支援藍牙。請用 Android 的 Chrome，並用 https 網址開啟', 4000); return; }
+    try {
+      const opt = all ? { acceptAllDevices: true, optionalServices: [this.SVC] }
+        : { filters: [{ namePrefix: 'Bosch' }, { namePrefix: 'GLM' }, { services: [this.SVC] }], optionalServices: [this.SVC] };
+      this.dev = await navigator.bluetooth.requestDevice(opt);
+      this.dev.addEventListener('gattserverdisconnected', () => this.onDisc());
+      await this.open();
+    } catch (e) { this.setState('off'); if (e.name !== 'NotFoundError') { toast('連線失敗：' + e.message, 4000); this.log('ERR', e.message); } }
+  },
+  async open() {
+    this.setState('conn');
+    const srv = await this.dev.gatt.connect();
+    const svc = await srv.getPrimaryService(this.SVC);
+    this.chr = await svc.getCharacteristic(this.CHR);
+    this.chr.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value));
+    await this.chr.startNotifications();
+    // 開啟「自動同步」：之後每按一次測距鍵就會送出結果
+    const cmd = new Uint8Array([0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A]);
+    if (this.chr.writeValueWithResponse) await this.chr.writeValueWithResponse(cmd); else await this.chr.writeValue(cmd);
+    this.log('TX', hex(cmd));
+    this.setState('on'); toast('GLM 已連線，按測距儀的量測鍵即可'); say('測距儀已連線');
+  },
+  async onDisc() {
+    this.setState('off'); this.log('--', '中斷連線');
+    for (let i = 0; i < 3 && this.dev; i++) {
+      await new Promise(r => setTimeout(r, 1500));
+      try { await this.open(); return; } catch (e) { this.log('ERR', '重連失敗 ' + e.message); }
+    }
+    toast('測距儀已中斷，請重新連線', 3000); say('測距儀已中斷');
+  },
+  onData(dv) {
+    const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    this.log('RX', hex(b));
+    // 量測封包：C0 55 10 ... 第 7~10 byte 為距離（float32 little-endian，公尺）
+    if (b.length >= 11 && b[0] === 0xC0 && b[1] === 0x55 && b[2] === 0x10) {
+      const m = dv.getFloat32(7, true);
+      if (isFinite(m) && m > 0.01 && m < 100) onMeasure(Math.round(m * 10000) / 10000);
+    }
+  },
+  disconnect() { const d = this.dev; this.dev = null; if (d && d.gatt.connected) d.gatt.disconnect(); this.setState('off'); },
+};
+function hex(b) { return Array.from(b, x => x.toString(16).padStart(2, '0')).join(' '); }
+
+// ---------- 畫面路由 ----------
+function go(view, push = true) { S.view = view; S.pendingPt = null; if (push) history.pushState({ v: view }, ''); if (view.name !== 'room' && view.name !== 'photo') { S.queue = []; wake(false); } render(); window.scrollTo(0, 0); }
+window.addEventListener('popstate', e => { S.view = (e.state && e.state.v) || { name: 'home' }; S.queue = []; render(); });
+
+function render(keepScroll) {
+  REG = {};
+  const v = S.view; let html = '', title = '量房';
+  if (v.name === 'home') html = vHome();
+  else if (v.name === 'project') { const p = findProject(v.id); if (!p) return go({ name: 'home' }, false); title = p.name; html = vProject(p); }
+  else if (v.name === 'room') { const f = findRoom(v.id); if (!f) return go({ name: 'home' }, false); title = f.r.name; html = vRoom(f); }
+  else if (v.name === 'photo') { const f = findRoom(v.roomId); const ph = f && f.r.photos.find(x => x.id === v.photoId); if (!ph) return go({ name: 'room', id: v.roomId }, false); title = f.r.name + '・照片標註'; html = vPhoto(f, ph); }
+  else if (v.name === 'settings') { title = '設定'; html = vSettings(); }
+  $('#title').textContent = title;
+  $('#btnBack').style.visibility = v.name === 'home' ? 'hidden' : 'visible';
+  $('#app').innerHTML = html;
+  if (v.name === 'room') { drawViewer(findRoom(v.id).r); loadThumbs(); }
+  if (v.name === 'photo') drawPhoto();
+  renderBar();
+  if (keepScroll) { const el = document.querySelector('.m.tgt'); if (el && S.queue.length) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
+}
+function renderBar() {
+  const bar = $('#mbar'); const t = REG[S.queue[0]];
+  if (!t) { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<div class="t1">${S.seq ? `連續量測 ${S.done.length + 1}/${S.done.length + S.queue.length}` : '待量測'}${GLM.state === 'on' ? '　按 GLM 量測鍵即自動填入' : '　（測距儀未連線，可手動輸入）'}</div>
+  <div class="t2">🎯 ${esc(t.label)}</div>
+  <div class="row"><button data-act="qBack">↶ 上一步</button><button data-act="qSkip">跳過</button><button data-act="qManual">手動輸入</button>${S.last != null ? `<button data-act="qLast">用上次 ${fmt(S.last)}</button>` : ''}<button class="acc" data-act="qEnd">結束</button></div>`;
+}
+
+// ---------- 首頁 ----------
+function vHome() {
+  const items = S.projects.map(p => {
+    const n = p.floors.reduce((a, f) => a + f.rooms.length, 0);
+    return `<div class="item"><div class="grow" data-act="openP" data-id="${p.id}"><b>${esc(p.name)}</b><div class="sub">${p.floors.length} 層・${n} 間・${new Date(p.created).toLocaleDateString()}</div></div>
+    <button class="btn sm" data-act="xlsx" data-id="${p.id}">Excel</button><button class="btn sm" data-act="renP" data-id="${p.id}">更名</button><button class="btn sm danger" data-act="delP" data-id="${p.id}">刪除</button></div>`;
+  }).join('');
+  return `<div class="card"><h3>案件</h3><div class="list">${items || '<div class="sub" style="padding:10px 0">還沒有案件，按下方新增</div>'}</div></div>
+  <button class="btn pri big" data-act="addP">＋ 新增案件</button>
+  <div class="card" style="margin-top:12px"><h3>使用方式</h3><div class="sub" style="line-height:1.7">
+  1. 測距儀開機並開啟藍牙，按右上「連線 GLM」。<br>2. 新增案件 → 樓層 → 房間。<br>3. 在房間頁按「開始連續量測」，照語音提示依序量牆，按測距儀量測鍵就會自動填入並跳下一項。<br>4. 任何欄位點一下可指定下一筆要填哪裡，再點一次可手動輸入。<br>5. 量牆請<b>順時針</b>繞房間一圈，從起點往右邊的牆開始。</div></div>`;
+}
+
+// ---------- 案件頁 ----------
+function vProject(p) {
+  const fl = p.floors.map(f => {
+    const rooms = f.rooms.map(r => { const c = calcRoom(r); return `<div class="item"><div class="grow" data-act="openR" data-id="${r.id}"><b>${esc(r.name)}</b> <span class="tag ${r.type === 'toilet' ? 't' : ''}">${r.type === 'toilet' ? '廁所' : '一般'}</span> <span class="tag">${SHAPE[r.shape]}</span>
+      <div class="sub">${c.complete ? `面積 ${fa(c.area)} m²・周長 ${fmt(c.perim)} ${S.settings.unit}` : '尚未量完'}${num(r.height) !== null ? `・淨高 ${fmt(r.height)}` : ''}</div></div>
+      <button class="btn sm" data-act="dupR" data-id="${r.id}">複製</button><button class="btn sm danger" data-act="delR" data-id="${r.id}">刪除</button></div>`; }).join('');
+    return `<div class="card"><h3>${esc(f.name)}<span class="sp"></span><button class="btn sm" data-act="renF" data-id="${f.id}">更名</button><button class="btn sm danger" data-act="delF" data-id="${f.id}">刪除</button></h3>
+    <div class="list">${rooms || '<div class="sub">尚無房間</div>'}</div>
+    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="addR" data-id="${f.id}" data-type="general">＋ 一般房間</button><button class="btn pri" data-act="addR" data-id="${f.id}" data-type="toilet">＋ 廁所</button></div></div>`;
+  }).join('');
+  return fl + `<div class="row"><button class="btn grow" data-act="addF">＋ 新增樓層</button><button class="btn acc grow" data-act="xlsx" data-id="${p.id}">匯出 Excel</button></div>`;
+}
+
+// ---------- 房間頁 ----------
+function vRoom({ r }) {
+  const c = calcRoom(r); const rid = r.id; const tgtId = (S.queue[0] || '').split(':')[0];
+  const walls = r.walls.map((w, i) => {
+    const isLast = i === r.walls.length - 1;
+    const turn = (r.shape !== 'rect' && !isLast) ? `<div class="seg"><button class="${w.turn === 'R' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="R">右轉↱</button><button class="${w.turn === 'L' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="L">左轉↰</button></div>` : '';
+    const ops = w.openings.map(o => `<div class="op"><div class="row"><b style="font-size:14px">${o.type === 'door' ? '🚪 門' : '🪟 窗'}</b><span class="grow"></span><button class="btn sm danger" data-act="delO" data-i="${i}" data-id="${o.id}">刪除</button></div>
+      <div class="row"><span class="lbl">距起點</span>${mbtn(o, 'pos', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 距牆起點`, rid, 'mini')}<span class="lbl">寬</span>${mbtn(o, 'w', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 寬度`, rid, 'mini')}</div>
+      <div class="row"><span class="lbl">高</span>${mbtn(o, 'h', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 高度`, rid, 'mini')}${o.type === 'window' ? `<span class="lbl">窗台高</span>${mbtn(o, 'sill', `第${i + 1}面牆 窗 窗台高`, rid, 'mini')}` : ''}</div></div>`).join('');
+    const hl = tgtId && (tgtId === w.id || w.openings.some(o => o.id === tgtId)) ? ' hl' : '';
+    return `<div class="wall${hl}"><div class="row"><span class="wnum">${i + 1}</span><span class="grow" style="font-size:14px">${esc(wallLabel(r, i))}${r.shape === 'rect' && i >= 2 && num(w.len) === null ? `<div class="sub">= 第${i - 1}面 ${fmt(c.lens[i])}（可複量檢核）</div>` : ''}</span>${mbtn(w, 'len', wallLabel(r, i), rid)}</div>
+    <div class="row">${turn}<span class="grow"></span><button class="btn sm" data-act="addO" data-i="${i}" data-v="door">＋門</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="window">＋窗</button></div>${ops}</div>`;
+  }).join('');
+  const wallOpts = i => r.walls.map((_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>第${k + 1}面牆</option>`).join('');
+  const toilet = r.type === 'toilet' ? `<div class="card"><h3>衛浴設備</h3>
+    ${r.fixtures.map(fx => `<div class="op"><div class="row"><select data-ch="fxType" data-id="${fx.id}">${Object.keys(FIX).map(k => `<option ${k === fx.type ? 'selected' : ''}>${k}</option>`).join('')}</select><select data-ch="fxWall" data-id="${fx.id}">${wallOpts(fx.wall)}</select><span class="grow"></span><button class="btn sm danger" data-act="delFx" data-id="${fx.id}">刪除</button></div>
+      <div class="row"><span class="lbl">中心距牆起點</span>${mbtn(fx, 'pos', `${fx.type} 中心距第${fx.wall + 1}面牆起點`, rid, 'mini')}<input type="text" class="grow" style="width:auto" placeholder="備註（型號、高度…）" value="${esc(fx.note)}" data-ch="fxNote" data-id="${fx.id}"></div></div>`).join('') || '<div class="sub">尚未加入設備</div>'}
+    <div class="row" style="margin-top:8px">${Object.keys(FIX).map(k => `<button class="btn sm" data-act="addFx" data-v="${k}">＋${k}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><span class="lbl grow">壁磚高度（地坪面積＝房間面積）</span>${mbtn(r, 'tileH', '壁磚高度', rid)}</div></div>` : '';
+  const res = `<table class="res">
+    <tr><td>地板面積</td><td>${c.complete ? fa(c.area) + ' m²' : '—'}</td></tr>
+    <tr><td>周長</td><td>${c.complete ? fmt(c.perim) + ' ' + S.settings.unit : '—'}</td></tr>
+    <tr><td>天花板面積</td><td>${c.complete ? fa(c.area) + ' m²' : '—'}</td></tr>
+    <tr><td>牆面積（毛）</td><td>${c.complete && c.gross !== null ? fa(c.gross) + ' m²' : '—'}</td></tr>
+    <tr><td>開口面積</td><td>${fa(c.openArea)} m²</td></tr>
+    <tr><td>牆面積（扣開口）</td><td>${c.complete && c.net !== null ? fa(c.net) + ' m²' : '—'}</td></tr>
+    ${r.type === 'toilet' ? `<tr><td>地坪磚面積</td><td>${c.complete ? fa(c.area) + ' m²' : '—'}</td></tr><tr><td>壁磚面積（扣開口）</td><td>${c.complete && c.tileArea !== null ? fa(c.tileArea) + ' m²' : '—'}</td></tr>` : ''}
+    <tr><td>閉合誤差</td><td class="${c.complete && c.closeErr > 0.02 ? 'warn' : ''}">${c.complete ? fmt(c.closeErr) + ' ' + S.settings.unit : '—'}</td></tr></table>
+    ${c.complete && c.closeErr > 0.02 ? '<div class="sub warn" style="margin-top:6px">閉合誤差偏大：請檢查轉向設定或重量某面牆。</div>' : ''}`;
+  return `<div class="card"><input type="text" value="${esc(r.name)}" data-ch="rName" style="font-size:17px;font-weight:600">
+    <div class="row" style="margin-top:8px"><span class="lbl">類型</span><div class="seg"><button class="${r.type === 'general' ? 'on' : ''}" data-act="rType" data-v="general">一般</button><button class="${r.type === 'toilet' ? 'on' : ''}" data-act="rType" data-v="toilet">廁所</button></div></div>
+    <div class="row"><span class="lbl">形狀</span><div class="seg">${Object.entries(SHAPE).map(([k, v]) => `<button class="${r.shape === k ? 'on' : ''}" data-act="rShape" data-v="${k}">${v}</button>`).join('')}</div></div></div>
+  <div class="card" style="padding:6px"><div id="viewer"><canvas id="cv"></canvas><div class="vt"><div class="seg"><button class="${S.cam.mode === '3d' ? 'on' : ''}" data-act="vMode" data-v="3d">3D</button><button class="${S.cam.mode === 'plan' ? 'on' : ''}" data-act="vMode" data-v="plan">平面</button></div></div><div class="vi">${S.cam.mode === '3d' ? '單指旋轉・雙指縮放' : '綠點＝起點，箭頭＝量測方向'}</div></div></div>
+  <button class="btn acc big" data-act="seqStart">▶ 開始連續量測（${r.shape === 'rect' ? '長、寬' : r.walls.length + ' 面牆'}、淨高${r.type === 'toilet' ? '、壁磚高' : ''}）</button>
+  <div class="card" style="margin-top:10px"><h3>牆面<span class="sp"></span>${r.shape === 'custom' ? `<button class="btn sm" data-act="wAdd">＋牆</button><button class="btn sm" data-act="wDel">−牆</button>` : ''}</h3>${walls}
+    <div class="row" style="margin-top:10px"><span class="lbl grow">淨高</span>${mbtn(r, 'height', '淨高', rid)}</div></div>
+  ${toilet}
+  <div class="card"><h3>照片標註<span class="sp"></span><button class="btn sm pri" data-act="addPh">📷 拍照</button></h3><div class="thumbs">${r.photos.map((p, i) => `<div class="th" data-act="openPh" data-id="${p.id}" data-ph="${p.id}"><span>${i + 1}・${p.lines.length}標註</span></div>`).join('') || '<div class="sub">拍牆面照片後，在照片上拉線並用測距儀填尺寸</div>'}</div></div>
+  <div class="card"><h3>計算結果</h3>${res}</div>
+  <div class="card"><h3>備註</h3><textarea data-ch="rNote" placeholder="現況、材質、損壞…">${esc(r.note)}</textarea></div>`;
+}
+async function loadThumbs() { for (const el of document.querySelectorAll('[data-ph]')) { const d = await getPhoto(el.dataset.ph); if (d) el.style.backgroundImage = `url(${d})`; } }
+
+// ---------- 3D / 平面檢視 ----------
+function drawViewer(room) {
+  const cv = $('#cv'); if (!cv) return;
+  const dpr = window.devicePixelRatio || 1; const W = cv.clientWidth, Hc = cv.clientHeight;
+  cv.width = W * dpr; cv.height = Hc * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hc);
+  const c = calcRoom(room, { placeholder: true });
+  const tgt = REG[S.queue[0]]; const tWall = tgt ? room.walls.findIndex(w => tgt.obj === w || w.openings.includes(tgt.obj)) : -1;
+  const xs = c.pts.map(p => p[0]), ys = c.pts.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (S.cam.mode === 'plan') return drawPlan(g, W, Hc, room, c, tWall, minX, maxX, minY, maxY);
+  // --- 3D ---
+  const H = c.H; const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const ext = Math.max(maxX - minX, maxY - minY, H, 1);
+  const D = ext * 2.2 / S.cam.zoom, F = Math.min(W, Hc) * 1.25;
+  const th = S.cam.yaw, ph = S.cam.pitch, ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(ph), sp = Math.sin(ph);
+  const P = (x, y, z) => { // 平面座標 -> 螢幕
+    const px = x - cx, py = -(y - cy), pz = z - H / 2;
+    const xr = px * ct - py * st, yr = px * st + py * ct;
+    const dep = yr * cp - pz * sp + D; const sx = xr, sy = yr * sp + pz * cp;
+    return [W / 2 + F * sx / dep, Hc / 2 - F * sy / dep, dep];
+  };
+  const cam = [cx + (-D * cp * st), cy - (-D * cp * ct), H / 2 + D * sp]; // 平面座標系的相機位置
+  const faces = [], ghosts = [];
+  const n = room.walls.length;
+  // 地板
+  const fl = c.pts.slice(0, n).map(p => P(p[0], p[1], 0));
+  g.beginPath(); fl.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath();
+  g.fillStyle = room.type === 'toilet' ? '#d6e6ef' : '#e2ddd3'; g.fill(); g.strokeStyle = '#9aa'; g.stroke();
+  for (let i = 0; i < n; i++) {
+    const fr = wallFrame(c, i); const mid = [(fr.a[0] + fr.b[0]) / 2, (fr.a[1] + fr.b[1]) / 2];
+    // 外法線朝向相機 → 近側牆，畫成透明框（娃娃屋視角）
+    const toCam = [cam[0] - mid[0], cam[1] - mid[1]];
+    const near = fr.n[0] * toCam[0] + fr.n[1] * toCam[1] > 0;
+    const q = [P(fr.a[0], fr.a[1], 0), P(fr.b[0], fr.b[1], 0), P(fr.b[0], fr.b[1], H), P(fr.a[0], fr.a[1], H)];
+    const f = { q, fill: c.missing[i] ? '#f1f1f1' : (i === tWall ? '#ffe3cf' : '#f7f5f0'), stroke: i === tWall ? '#e8772e' : '#8a8f96', dash: c.missing[i], dep: avg(q) };
+    (near ? ghosts : faces).push(f);
+    room.walls[i].openings.forEach(o => {
+      const ow = num(o.w) ?? 0.9, oh = num(o.h) ?? (o.type === 'door' ? 2.1 : 1.2), os = o.type === 'door' ? 0 : (num(o.sill) ?? 0.9), pos = num(o.pos) ?? 0.2;
+      const e = 0.01, ax = fr.a[0] + fr.u[0] * pos - fr.n[0] * e, ay = fr.a[1] + fr.u[1] * pos - fr.n[1] * e;
+      const bx = ax + fr.u[0] * ow, by = ay + fr.u[1] * ow;
+      const qq = [P(ax, ay, os), P(bx, by, os), P(bx, by, os + oh), P(ax, ay, os + oh)];
+      (near ? ghosts : faces).push({ q: qq, fill: o.type === 'door' ? '#b98a5e' : '#9fd0f0', stroke: '#555', dep: avg(qq) - 0.001 });
+    });
+  }
+  if (room.type === 'toilet') room.fixtures.forEach(fx => {
+    const fr = wallFrame(c, Math.min(fx.wall, n - 1)); const [fw, fd, fh] = FIX[fx.type] || FIX['其他'];
+    const pos = num(fx.pos) ?? fr.L / 2; const inn = [-fr.n[0], -fr.n[1]];
+    const b0 = [fr.a[0] + fr.u[0] * (pos - fw / 2), fr.a[1] + fr.u[1] * (pos - fw / 2)];
+    const B = [b0, [b0[0] + fr.u[0] * fw, b0[1] + fr.u[1] * fw]]; B.push([B[1][0] + inn[0] * fd, B[1][1] + inn[1] * fd], [b0[0] + inn[0] * fd, b0[1] + inn[1] * fd]);
+    const col = num(fx.pos) === null ? '#ddd' : '#ffffff';
+    for (let k = 0; k < 4; k++) { const a = B[k], b = B[(k + 1) % 4]; const qq = [P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], fh), P(a[0], a[1], fh)]; faces.push({ q: qq, fill: col, stroke: '#4a6fa5', dep: avg(qq) }); }
+    const top = B.map(p => P(p[0], p[1], fh)); faces.push({ q: top, fill: '#eef4fb', stroke: '#4a6fa5', dep: avg(top) - 0.01, label: fx.type });
+  });
+  faces.sort((a, b) => b.dep - a.dep).forEach(f => poly(g, f.q, f.fill, f.stroke, f.dash));
+  ghosts.forEach(f => poly(g, f.q, null, f.stroke === '#555' ? 'rgba(80,80,80,.35)' : (f.stroke === '#e8772e' ? '#e8772e' : 'rgba(100,110,120,.45)'), true));
+  faces.forEach(f => { if (f.label) { const m = mean2(f.q); g.fillStyle = '#1f3a5f'; g.fillText(f.label, m[0], m[1]); } });
+  // 牆編號與尺寸
+  for (let i = 0; i < n; i++) {
+    const fr = wallFrame(c, i); const mx = (fr.a[0] + fr.b[0]) / 2 + fr.n[0] * 0.15, my = (fr.a[1] + fr.b[1]) / 2 + fr.n[1] * 0.15;
+    const top = P(mx, my, H + 0.05), bot = P(mx, my, 0);
+    badge(g, top[0], top[1], i + 1, i === tWall);
+    const v = num(room.walls[i].len) ?? (c.missing[i] ? null : c.lens[i]);
+    if (v !== null) { label(g, bot[0], bot[1] + 10, fmt(v)); }
+  }
+  if (num(room.height) !== null) { const p0 = c.pts[0]; const a = P(p0[0], p0[1], 0), b = P(p0[0], p0[1], H); g.strokeStyle = '#2e8b57'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); label(g, (a[0] + b[0]) / 2 - 22, (a[1] + b[1]) / 2, 'H ' + fmt(room.height), '#2e8b57'); }
+  const s0 = P(c.pts[0][0], c.pts[0][1], 0); g.fillStyle = '#2e8b57'; g.beginPath(); g.arc(s0[0], s0[1], 5, 0, 7); g.fill();
+}
+const avg = q => q.reduce((s, p) => s + p[2], 0) / q.length;
+const mean2 = q => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length];
+function poly(g, q, fill, stroke, dash) { g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } g.setLineDash(dash ? [4, 3] : []); g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); g.setLineDash([]); }
+function badge(g, x, y, t, hot) { g.fillStyle = hot ? '#e8772e' : '#1f3a5f'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 12px sans-serif'; g.fillText(t, x, y); g.font = '12px sans-serif'; }
+function label(g, x, y, t, col = '#1d232b') { const w = g.measureText(t).width + 8; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x - w / 2, y - 8, w, 16); g.fillStyle = col; g.fillText(t, x, y); }
+function drawPlan(g, W, Hc, room, c, tWall, minX, maxX, minY, maxY) {
+  const pad = 48, sc = Math.min((W - pad * 2) / Math.max(maxX - minX, 0.5), (Hc - pad * 2) / Math.max(maxY - minY, 0.5));
+  const ox = (W - (maxX - minX) * sc) / 2 - minX * sc, oy = (Hc - (maxY - minY) * sc) / 2 - minY * sc;
+  const T = (x, y) => [ox + x * sc, oy + y * sc]; const n = room.walls.length;
+  g.beginPath(); c.pts.slice(0, n).forEach((p, i) => { const q = T(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = room.type === 'toilet' ? '#d6e6ef' : '#ece7dd'; g.fill();
+  for (let i = 0; i < n; i++) {
+    const fr = wallFrame(c, i); const a = T(fr.a[0], fr.a[1]), b = T(fr.b[0], fr.b[1]);
+    g.strokeStyle = i === tWall ? '#e8772e' : '#333'; g.lineWidth = 4; g.setLineDash(c.missing[i] ? [6, 5] : []); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+    room.walls[i].openings.forEach(o => { const pos = num(o.pos) ?? 0.2, ow = num(o.w) ?? 0.9; const p1 = T(fr.a[0] + fr.u[0] * pos, fr.a[1] + fr.u[1] * pos), p2 = T(fr.a[0] + fr.u[0] * (pos + ow), fr.a[1] + fr.u[1] * (pos + ow)); g.strokeStyle = o.type === 'door' ? '#b98a5e' : '#3d9be0'; g.lineWidth = 6; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); g.lineWidth = 1; });
+    const m = T((fr.a[0] + fr.b[0]) / 2 + fr.n[0] * 18 / sc, (fr.a[1] + fr.b[1]) / 2 + fr.n[1] * 18 / sc);
+    const v = c.missing[i] ? '?' : fmt(c.lens[i]);
+    label(g, m[0], m[1], v); const mb = T((fr.a[0] + fr.b[0]) / 2 - fr.n[0] * 16 / sc, (fr.a[1] + fr.b[1]) / 2 - fr.n[1] * 16 / sc); badge(g, mb[0], mb[1], i + 1, i === tWall);
+  }
+  if (room.type === 'toilet') room.fixtures.forEach(fx => { const fr = wallFrame(c, Math.min(fx.wall, n - 1)); const [fw, fd] = FIX[fx.type] || FIX['其他']; const pos = num(fx.pos) ?? fr.L / 2; const inn = [-fr.n[0], -fr.n[1]];
+    const b0 = [fr.a[0] + fr.u[0] * (pos - fw / 2), fr.a[1] + fr.u[1] * (pos - fw / 2)]; const B = [b0, [b0[0] + fr.u[0] * fw, b0[1] + fr.u[1] * fw]]; B.push([B[1][0] + inn[0] * fd, B[1][1] + inn[1] * fd], [b0[0] + inn[0] * fd, b0[1] + inn[1] * fd]);
+    poly(g, B.map(p => T(p[0], p[1])), '#fff', '#4a6fa5'); const mm = mean2(B.map(p => T(p[0], p[1]))); g.fillStyle = '#1f3a5f'; g.fillText(fx.type, mm[0], mm[1]); });
+  const s = T(c.pts[0][0], c.pts[0][1]); g.fillStyle = '#2e8b57'; g.beginPath(); g.arc(s[0], s[1], 6, 0, 7); g.fill();
+  const fr0 = wallFrame(c, 0); const e = T(c.pts[0][0] + fr0.u[0] * Math.min(0.6, fr0.L * 0.4), c.pts[0][1] + fr0.u[1] * Math.min(0.6, fr0.L * 0.4));
+  g.strokeStyle = '#2e8b57'; g.lineWidth = 2; g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(e[0], e[1]); g.stroke(); g.lineWidth = 1;
+  if (c.complete && c.closeErr > 0.005) { const l = T(c.pts[n][0], c.pts[n][1]); g.strokeStyle = '#c0392b'; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(s[0], s[1]); g.stroke(); g.setLineDash([]); }
+}
+// 3D 觸控
+const ptrs = new Map(); let pinch0 = 0;
+document.addEventListener('pointerdown', e => { if (e.target.id !== 'cv' || S.cam.mode !== '3d') return; e.target.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+document.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return; const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 1) { S.cam.yaw += (e.clientX - prev[0]) * 0.01; S.cam.pitch = Math.max(0.08, Math.min(1.55, S.cam.pitch + (e.clientY - prev[1]) * 0.01)); }
+  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) S.cam.zoom = Math.max(0.4, Math.min(4, S.cam.zoom * d / pinch0)); pinch0 = d; }
+  const f = findRoom(S.view.id); if (f) drawViewer(f.r);
+});
+const ptrEnd = e => { ptrs.delete(e.pointerId); pinch0 = 0; };
+document.addEventListener('pointerup', ptrEnd); document.addEventListener('pointercancel', ptrEnd);
+document.addEventListener('wheel', e => { if (e.target.id !== 'cv') return; e.preventDefault(); S.cam.zoom = Math.max(0.4, Math.min(4, S.cam.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); const f = findRoom(S.view.id); if (f) drawViewer(f.r); }, { passive: false });
+window.addEventListener('resize', () => { if (S.view.name === 'room') { const f = findRoom(S.view.id); if (f) drawViewer(f.r); } if (S.view.name === 'photo') drawPhoto(); });
+
+// ---------- 照片標註 ----------
+function vPhoto({ r }, ph) {
+  const rid = r.id;
+  const lines = ph.lines.map((l, i) => `<div class="row" style="padding:6px 0;border-bottom:1px solid #eee"><span class="wnum" style="background:#c0392b">${i + 1}</span><input type="text" class="grow" style="width:auto" value="${esc(l.label)}" data-ch="lnLabel" data-id="${l.id}">${mbtn(l, 'val', '照片標註 ' + l.label, rid, 'mini')}<button class="btn sm danger" data-act="delLn" data-id="${l.id}">刪</button></div>`).join('');
+  return `<div class="card" style="padding:6px"><canvas id="phc"></canvas></div>
+  <div class="card"><div class="sub" style="margin-bottom:6px">${S.pendingPt ? '已點第一點，再點第二點完成尺寸線' : '在照片上點兩下（起點、終點）拉出尺寸線，再按測距儀填入數值'}</div>${lines || ''}</div>
+  <div class="row"><button class="btn grow" data-act="phExport">下載標註圖</button><button class="btn danger" data-act="delPh">刪除照片</button></div>`;
+}
+let phImg = null;
+async function drawPhoto() {
+  const v = S.view; const f = findRoom(v.roomId); if (!f) return; const ph = f.r.photos.find(x => x.id === v.photoId); const cv = $('#phc'); if (!cv || !ph) return;
+  const src = await getPhoto(ph.id); if (!src) return;
+  if (!phImg || phImg._id !== ph.id) { phImg = new Image(); phImg._id = ph.id; await new Promise(r => { phImg.onload = r; phImg.src = src; }); }
+  const W = cv.clientWidth, Hh = W * phImg.height / phImg.width, dpr = window.devicePixelRatio || 1;
+  cv.style.height = Hh + 'px'; cv.width = W * dpr; cv.height = Hh * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  paintPhoto(g, W, Hh, ph, W / 600);
+}
+function paintPhoto(g, W, Hh, ph, k) {
+  g.drawImage(phImg, 0, 0, W, Hh);
+  const tgt = REG[S.queue[0]];
+  ph.lines.forEach((l, i) => {
+    const a = [l.x1 * W, l.y1 * Hh], b = [l.x2 * W, l.y2 * Hh]; const hot = tgt && tgt.obj === l;
+    g.strokeStyle = hot ? '#ff9a3c' : '#ff3b30'; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), t = 9 * k; [a, b].forEach(p => { g.beginPath(); g.moveTo(p[0] - Math.sin(ang) * t, p[1] + Math.cos(ang) * t); g.lineTo(p[0] + Math.sin(ang) * t, p[1] - Math.cos(ang) * t); g.stroke(); });
+    const txt = `${l.label} ${num(l.val) !== null ? fmt(l.val) + S.settings.unit : '?'}`; g.font = `bold ${Math.round(15 * k)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], w = g.measureText(txt).width + 10 * k; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(m[0] - w / 2, m[1] - 12 * k, w, 24 * k); g.fillStyle = '#fff'; g.fillText(txt, m[0], m[1]);
+  });
+  if (S.pendingPt) { g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(S.pendingPt[0] * W, S.pendingPt[1] * Hh, 6 * k, 0, 7); g.fill(); }
+}
+document.addEventListener('click', e => {
+  if (e.target.id !== 'phc') return; const r = e.target.getBoundingClientRect(); const p = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+  const f = findRoom(S.view.roomId); const ph = f.r.photos.find(x => x.id === S.view.photoId);
+  if (!S.pendingPt) { S.pendingPt = p; render(); return; }
+  const l = { id: uid(), x1: S.pendingPt[0], y1: S.pendingPt[1], x2: p[0], y2: p[1], val: null, label: '尺寸' + (ph.lines.length + 1) };
+  ph.lines.push(l); S.pendingPt = null; save(); render(); setQueue([reg(l, 'val', '照片標註 ' + l.label, f.r.id)]);
+});
+function resizeImage(file, max = 1600) {
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.85)); }; im.src = fr.result; }; fr.readAsDataURL(file); });
+}
+
+// ---------- 設定 ----------
+function vSettings() {
+  const st = S.settings; const sg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button class="${st[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  return `<div class="card"><h3>顯示</h3><div class="row"><span class="lbl">長度單位</span>${sg('unit', [['mm', 'mm'], ['cm', 'cm'], ['m', 'm']])}</div>
+    <div class="row"><span class="lbl">語音提示</span>${sg('speech', [[true, '開'], [false, '關']])}</div>
+    <div class="row"><span class="lbl">自動跳下一項</span>${sg('autoNext', [[true, '開'], [false, '關']])}</div></div>
+  <div class="card"><h3>測距儀（Bosch GLM 50C）</h3><div class="sub" style="line-height:1.7">• 測距儀開機後按藍牙鍵，螢幕出現藍牙圖示再按「連線」。<br>• 量測請用「單次距離」模式；面積、體積等模式的結果不會送進 App。<br>• 測距儀的量測基準（前緣 / 後緣）以測距儀上的設定為準。</div>
+    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="bleAll">連線（列出所有藍牙裝置）</button><button class="btn" data-act="bleOff">中斷</button><button class="btn" data-act="sim">模擬一筆測距</button></div>
+    <div class="sub" style="margin-top:8px">通訊紀錄（連不上或數值不對時，截這段給我）：</div><pre class="log" id="log">${esc(S.log.join('\n')) || '（無）'}</pre></div>
+  <div class="card"><h3>備份</h3><div class="sub">資料存在這支手機的瀏覽器裡，清除瀏覽器資料會不見，建議定期備份。</div>
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="backup">匯出備份（含照片）</button><button class="btn" data-act="restore">匯入備份</button></div></div>`;
+}
+
+// ---------- 事件 ----------
+const ACT = {
+  addP() { const n = prompt('案件名稱', '新案件'); if (!n) return; const p = { id: uid(), name: n, created: Date.now(), floors: [{ id: uid(), name: '1F', rooms: [] }] }; S.projects.unshift(p); save(); go({ name: 'project', id: p.id }); },
+  openP: el => go({ name: 'project', id: el.dataset.id }),
+  renP(el) { const p = findProject(el.dataset.id); const n = prompt('案件名稱', p.name); if (n) { p.name = n; save(); render(); } },
+  async delP(el) { const p = findProject(el.dataset.id); if (!confirm(`確定刪除案件「${p.name}」？裡面所有房間與照片都會刪除，無法復原。`)) return; for (const f of p.floors) for (const r of f.rooms) for (const ph of r.photos) await DB.del('ph:' + ph.id); S.projects = S.projects.filter(x => x !== p); save(); render(); },
+  addF() { const p = findProject(S.view.id); const n = prompt('樓層名稱', (p.floors.length + 1) + 'F'); if (!n) return; p.floors.push({ id: uid(), name: n, rooms: [] }); save(); render(); },
+  renF(el) { const p = findProject(S.view.id); const f = p.floors.find(x => x.id === el.dataset.id); const n = prompt('樓層名稱', f.name); if (n) { f.name = n; save(); render(); } },
+  delF(el) { const p = findProject(S.view.id); const f = p.floors.find(x => x.id === el.dataset.id); if (!confirm(`確定刪除「${f.name}」及其 ${f.rooms.length} 間房間？`)) return; p.floors = p.floors.filter(x => x !== f); save(); render(); },
+  addR(el) { const p = findProject(S.view.id); const f = p.floors.find(x => x.id === el.dataset.id); const t = el.dataset.type; const n = prompt('房間名稱', t === 'toilet' ? '男廁' : '房間' + (f.rooms.length + 1)); if (!n) return; const r = newRoom(n); r.type = t; f.rooms.push(r); save(); go({ name: 'room', id: r.id }); },
+  openR: el => go({ name: 'room', id: el.dataset.id }),
+  dupR(el) { const { f, r } = findRoom(el.dataset.id); const c = JSON.parse(JSON.stringify(r)); const re = o => { if (o && typeof o === 'object') { if ('id' in o) o.id = uid(); Object.values(o).forEach(re); } }; re(c); c.photos = []; c.name = r.name + '（複製）'; f.rooms.splice(f.rooms.indexOf(r) + 1, 0, c); save(); render(); toast('已複製（不含照片）'); },
+  delR(el) { const { f, r } = findRoom(el.dataset.id); if (!confirm(`確定刪除「${r.name}」？`)) return; r.photos.forEach(ph => DB.del('ph:' + ph.id)); f.rooms = f.rooms.filter(x => x !== r); save(); render(); },
+  rType(el) { const { r } = findRoom(S.view.id); r.type = el.dataset.v; save(); render(); },
+  rShape(el) { const { r } = findRoom(S.view.id); const v = el.dataset.v; if (v === r.shape) return; const has = r.walls.some(w => num(w.len) !== null || w.openings.length); if (has && !confirm('換形狀會清除目前的牆面尺寸與門窗，確定？')) return; r.shape = v; r.walls = newWalls(v); r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, r.walls.length - 1)); S.queue = []; save(); render(); },
+  turn(el) { const { r } = findRoom(S.view.id); r.walls[+el.dataset.i].turn = el.dataset.v; save(); render(); },
+  wAdd() { const { r } = findRoom(S.view.id); r.walls.push({ id: uid(), len: null, turn: 'R', openings: [] }); save(); render(); },
+  wDel() { const { r } = findRoom(S.view.id); if (r.walls.length <= 3) return toast('至少要 3 面牆'); const w = r.walls[r.walls.length - 1]; if ((num(w.len) !== null || w.openings.length) && !confirm('刪除最後一面牆？')) return; r.walls.pop(); r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, r.walls.length - 1)); save(); render(); },
+  addO(el) { const { r } = findRoom(S.view.id); const i = +el.dataset.i; const t = el.dataset.v; const o = { id: uid(), type: t, pos: null, w: null, h: null, sill: t === 'door' ? 0 : null }; r.walls[i].openings.push(o); save(); render(); setQueue(openingSeq(r, i, o), true); },
+  delO(el) { const { r } = findRoom(S.view.id); const w = r.walls[+el.dataset.i]; w.openings = w.openings.filter(o => o.id !== el.dataset.id); S.queue = []; save(); render(); },
+  addFx(el) { const { r } = findRoom(S.view.id); const fx = { id: uid(), type: el.dataset.v, wall: 0, pos: null, note: '' }; r.fixtures.push(fx); save(); render(); setQueue([reg(fx, 'pos', `${fx.type} 中心距第1面牆起點`, r.id)]); },
+  delFx(el) { const { r } = findRoom(S.view.id); r.fixtures = r.fixtures.filter(x => x.id !== el.dataset.id); S.queue = []; save(); render(); },
+  vMode(el) { S.cam.mode = el.dataset.v; render(); },
+  seqStart() { const { r } = findRoom(S.view.id); const all = roomSeq(r); const first = all.findIndex(t => num(REG[t].obj[REG[t].key]) === null); setQueue(first < 0 ? all : all.slice(first), true); if (GLM.state !== 'on') toast('測距儀尚未連線，也可以先手動輸入'); },
+  tgt(el) { const tid = el.dataset.tid; if (S.queue[0] === tid) return manual(); setQueue([tid]); },
+  qSkip() { S.done.push(S.queue.shift()); if (!S.queue.length) wake(false); announce(); render(true); },
+  qBack() { if (!S.done.length) return toast('已經是第一項'); S.queue.unshift(S.done.pop()); announce(); render(true); },
+  qManual: () => manual(),
+  qLast() { if (S.last != null) applyValue(S.last, 'manual'); },
+  qEnd() { S.queue = []; S.done = []; wake(false); render(); },
+  addPh() { $('#fPhoto').click(); },
+  openPh: el => go({ name: 'photo', roomId: S.view.id, photoId: el.dataset.id }),
+  delLn(el) { const { r } = findRoom(S.view.roomId); const ph = r.photos.find(x => x.id === S.view.photoId); ph.lines = ph.lines.filter(l => l.id !== el.dataset.id); S.queue = []; save(); render(); },
+  async delPh() { if (!confirm('刪除這張照片與標註？')) return; const { r } = findRoom(S.view.roomId); r.photos = r.photos.filter(x => x.id !== S.view.photoId); await DB.del('ph:' + S.view.photoId); save(); history.back(); },
+  phExport() { const { r } = findRoom(S.view.roomId); const ph = r.photos.find(x => x.id === S.view.photoId); const c = document.createElement('canvas'); c.width = phImg.width; c.height = phImg.height; const saveQ = S.queue; S.queue = []; paintPhoto(c.getContext('2d'), c.width, c.height, ph, c.width / 600); S.queue = saveQ; c.toBlob(b => download(b, `${r.name}_照片${r.photos.indexOf(ph) + 1}.jpg`), 'image/jpeg', 0.9); },
+  xlsx(el) { const p = findProject(el.dataset.id); download(new Blob([buildXlsx(p)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${p.name}_量房.xlsx`); },
+  set(el) { let v = el.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false; S.settings[el.dataset.k] = v; save(); render(); },
+  bleAll: () => GLM.connect(true),
+  bleOff: () => GLM.disconnect(),
+  sim() { const m = Math.round((1 + Math.random() * 3) * 1000) / 1000; GLM.log('SIM', m + ' m'); onMeasure(m); toast('模擬測距 ' + fmt(m) + ' ' + S.settings.unit); },
+  async backup() { const photos = {}; for (const p of S.projects) for (const f of p.floors) for (const r of f.rooms) for (const ph of r.photos) photos[ph.id] = await getPhoto(ph.id); download(new Blob([JSON.stringify({ app: 'measure', version: 1, projects: S.projects, settings: S.settings, photos })], { type: 'application/json' }), `量房備份_${new Date().toISOString().slice(0, 10)}.json`); },
+  restore() { $('#fImport').click(); },
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = ACT[el.dataset.act]; if (f) f(el, e); });
+document.addEventListener('change', e => {
+  const el = e.target; const k = el.dataset.ch; if (!k) return; const v = S.view;
+  const room = () => findRoom(v.name === 'photo' ? v.roomId : v.id).r;
+  if (k === 'rName') { room().name = el.value; $('#title').textContent = el.value; }
+  if (k === 'rNote') room().note = el.value;
+  if (k.startsWith('fx')) { const fx = room().fixtures.find(x => x.id === el.dataset.id); if (k === 'fxType') fx.type = el.value; if (k === 'fxWall') fx.wall = +el.value; if (k === 'fxNote') fx.note = el.value; if (k !== 'fxNote') render(); }
+  if (k === 'lnLabel') { const ph = room().photos.find(x => x.id === v.photoId); ph.lines.find(l => l.id === el.dataset.id).label = el.value; drawPhoto(); }
+  save();
+});
+$('#btnBack').onclick = () => history.back();
+$('#btnSet').onclick = () => go({ name: 'settings' });
+$('#btnBle').onclick = () => GLM.state === 'on' ? toast('已連線。要中斷請到設定') : GLM.connect(false);
+$('#fPhoto').onchange = async e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; const { r } = findRoom(S.view.id); const id = uid(); const d = await resizeImage(file); PH[id] = d; await DB.set('ph:' + id, d); r.photos.push({ id, lines: [] }); save(); go({ name: 'photo', roomId: r.id, photoId: id }); };
+$('#fImport').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try { const d = JSON.parse(await file.text()); if (d.app !== 'measure') throw new Error('不是量房備份檔');
+    if (!confirm(`匯入 ${d.projects.length} 個案件？同一案件會以備份檔覆蓋。`)) return;
+    for (const [id, u] of Object.entries(d.photos || {})) { if (u) { PH[id] = u; await DB.set('ph:' + id, u); } }
+    d.projects.forEach(p => { const i = S.projects.findIndex(x => x.id === p.id); if (i >= 0) S.projects[i] = p; else S.projects.push(p); });
+    save(); render(); toast('匯入完成');
+  } catch (err) { toast('匯入失敗：' + err.message, 4000); }
+};
+function manual() {
+  const t = REG[S.queue[0]]; if (!t) return; const m = $('#modal'); const cur = t.obj[t.key];
+  m.innerHTML = `<div class="box"><h4>${esc(t.label)}</h4><input type="number" inputmode="decimal" id="mIn" value="${num(cur) !== null ? fmt(cur) : ''}" placeholder="單位 ${S.settings.unit}"><div class="row" style="margin-top:12px"><button class="btn danger" id="mClr">清除</button><span class="grow"></span><button class="btn" id="mCancel">取消</button><button class="btn pri" id="mOk">確定</button></div></div>`;
+  m.hidden = false; const inp = $('#mIn'); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  const close = () => { m.hidden = true; m.innerHTML = ''; };
+  $('#mCancel').onclick = close;
+  $('#mClr').onclick = () => { t.obj[t.key] = null; save(); close(); render(); };
+  const ok = () => { const v = parseFloat(inp.value); if (!isFinite(v) || v < 0) return toast('請輸入數字'); close(); applyValue(v / U().f, 'manual'); };
+  $('#mOk').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
+}
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name.replace(/[\\/:*?"<>|]/g, '_'); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+
+// ---------- XLSX 匯出（自製，不需網路） ----------
+function buildXlsx(p) {
+  const u = S.settings.unit, uf = U().f, us = U().s;
+  const L = m => num(m) === null ? null : { v: +(m * uf).toFixed(U().d), s: us };
+  const A = a => num(a) === null ? null : { v: +a.toFixed(4), s: 2 };
+  const s1 = [['樓層', '房間', '類型', '形狀', '牆數', `周長(${u})`, `淨高(${u})`, '地板面積(m²)', '天花板面積(m²)', '牆面積-毛(m²)', '開口面積(m²)', '牆面積-淨(m²)', `壁磚高度(${u})`, '地坪磚面積(m²)', '壁磚面積(m²)', `閉合誤差(${u})`, '狀態', '備註']];
+  const s2 = [['樓層', '房間', '牆編號', `牆長(${u})`, '轉向', '開口類型', `距牆起點(${u})`, `寬(${u})`, `高(${u})`, `窗台高(${u})`, '開口面積(m²)']];
+  const s3 = [['樓層', '房間', '設備', '所在牆', `中心距牆起點(${u})`, '備註']];
+  const s4 = [['樓層', '房間', '照片', '標註', `數值(${u})`]];
+  const tot = { area: 0, gross: 0, open: 0, net: 0, tile: 0, floorTile: 0 };
+  p.floors.forEach(f => f.rooms.forEach(r => {
+    const c = calcRoom(r); const ok = c.complete; const t = r.type === 'toilet';
+    if (ok) { tot.area += c.area; if (c.gross !== null) { tot.gross += c.gross; tot.net += c.net; } tot.open += c.openArea; if (t) { tot.floorTile += c.area; if (c.tileArea !== null) tot.tile += c.tileArea; } }
+    s1.push([f.name, r.name, t ? '廁所' : '一般', SHAPE[r.shape], r.walls.length, ok ? L(c.perim) : null, L(r.height), ok ? A(c.area) : null, ok ? A(c.area) : null, ok ? A(c.gross) : null, A(c.openArea), ok ? A(c.net) : null, t ? L(r.tileH) : null, t && ok ? A(c.area) : null, t && ok ? A(c.tileArea) : null, ok ? L(c.closeErr) : null, ok ? (c.closeErr > 0.02 ? '閉合誤差偏大' : '完成') : '未量完', r.note || null]);
+    r.walls.forEach((w, i) => {
+      s2.push([f.name, r.name, i + 1, L(c.lens[i]), r.shape === 'rect' || i === r.walls.length - 1 ? null : (w.turn === 'R' ? '右轉' : '左轉'), null, null, null, null, null, null]);
+      w.openings.forEach(o => s2.push([f.name, r.name, i + 1, null, null, o.type === 'door' ? '門' : '窗', L(o.pos), L(o.w), L(o.h), L(o.type === 'door' ? 0 : o.sill), num(o.w) !== null && num(o.h) !== null ? A(o.w * o.h) : null]));
+    });
+    if (t) r.fixtures.forEach(fx => s3.push([f.name, r.name, fx.type, `第${fx.wall + 1}面牆`, L(fx.pos), fx.note || null]));
+    r.photos.forEach((ph, k) => ph.lines.forEach(l => s4.push([f.name, r.name, k + 1, l.label, L(l.val)])));
+  }));
+  s1.push(['合計', null, null, null, null, null, null, A(tot.area), A(tot.area), A(tot.gross), A(tot.open), A(tot.net), null, A(tot.floorTile), A(tot.tile), null, null, null]);
+  const sheets = [['總表', s1, [8, 14, 6, 6, 6, 10, 10, 12, 12, 12, 12, 12, 11, 12, 12, 11, 12, 24]], ['牆面明細', s2, [8, 14, 8, 11, 6, 8, 12, 10, 10, 11, 12]], ['衛浴設備', s3, [8, 14, 8, 10, 16, 24]], ['照片標註', s4, [8, 14, 6, 14, 11]]];
+  return xlsxPack(sheets);
+}
+function xmlEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ''); }
+function colName(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function sheetXml(rows, widths) {
+  const body = rows.map((row, ri) => `<row r="${ri + 1}">` + row.map((v, ci) => {
+    if (v === null || v === undefined || v === '') return ''; const ref = colName(ci) + (ri + 1);
+    if (typeof v === 'object') return `<c r="${ref}" s="${v.s}"><v>${v.v}</v></c>`;
+    if (typeof v === 'number') return `<c r="${ref}" s="${ri === 0 ? 1 : 0}"><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr" s="${ri === 0 || (ci === 0 && v === '合計') ? 1 : 0}"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w + 2}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`;
+}
+function xlsxPack(sheets) {
+  const NS = 'http://schemas.openxmlformats.org'; const files = [];
+  files.push(['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`]);
+  files.push(['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`]);
+  files.push(['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xmlEsc(s[0])}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`]);
+  files.push(['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
+  const xf = (n, f, fill) => `<xf numFmtId="${n}" fontId="${f}" fillId="${fill}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>`;
+  files.push(['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="0.000"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="11"/><name val="Microsoft JhengHei"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">${xf(0, 0, 0)}${xf(0, 1, 2)}${xf(2, 0, 0)}${xf(164, 0, 0)}${xf(1, 0, 0)}${xf(165, 0, 0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]);
+  sheets.forEach((s, i) => files.push([`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s[1], s[2])]));
+  return zipStore(files.map(([n, t]) => [n, new TextEncoder().encode(t)]));
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(d) { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder(); const parts = [], cds = []; let off = 0;
+  for (const [name, data] of files) {
+    const nm = enc.encode(name), crc = crc32(data), sz = data.length;
+    const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nm, data);
+    const cd = new DataView(new ArrayBuffer(46)); cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true); cd.setUint16(10, 0, true); cd.setUint16(12, 0, true); cd.setUint16(14, 0x21, true); cd.setUint32(16, crc, true); cd.setUint32(20, sz, true); cd.setUint32(24, sz, true); cd.setUint16(28, nm.length, true); cd.setUint32(42, off, true);
+    cds.push(new Uint8Array(cd.buffer), nm); off += 30 + nm.length + sz;
+  }
+  const cdSize = cds.reduce((a, b) => a + b.length, 0);
+  const eo = new DataView(new ArrayBuffer(22)); eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, files.length, true); eo.setUint16(10, files.length, true); eo.setUint32(12, cdSize, true); eo.setUint32(16, off, true);
+  const all = [...parts, ...cds, new Uint8Array(eo.buffer)]; const out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
+}
+
+// ---------- 啟動 ----------
+(async () => {
+  try { const d = await DB.get('data'); if (d) { S.projects = d.projects || []; Object.assign(S.settings, d.settings || {}); } } catch (e) { toast('讀取資料失敗：' + e); }
+  history.replaceState({ v: { name: 'home' } }, ''); render();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+})();
+</script>
+</body>
+</html>
