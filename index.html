@@ -96,6 +96,36 @@ pre.log{background:#111;color:#9f9;font-size:11px;padding:8px;border-radius:8px;
 <input type="file" id="fPhoto" accept="image/*" capture="environment" hidden>
 <input type="file" id="fImport" accept=".json,application/json" hidden>
 
+<!-- polygon-clipping 0.15.7 (MIT, Mike Fogel) -->
+<script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?module.exports=e():"function"==typeof define&&define.amd?define(e):(t="undefined"!=typeof globalThis?globalThis:t||self).polygonClipping=e()}(this,(function(){"use strict";
+/**
+     * splaytree v3.1.2
+     * Fast Splay tree for Node and browser
+     *
+     * @author Alexander Milevski <info@w8r.name>
+     * @license MIT
+     * @preserve
+     */
+/*! *****************************************************************************
+    Copyright (c) Microsoft Corporation. All rights reserved.
+    Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+    this file except in compliance with the License. You may obtain a copy of the
+    License at http://www.apache.org/licenses/LICENSE-2.0
+
+    THIS CODE IS PROVIDED ON AN *AS IS* BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, EITHER EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION ANY IMPLIED
+    WARRANTIES OR CONDITIONS OF TITLE, FITNESS FOR A PARTICULAR PURPOSE,
+    MERCHANTABLITY OR NON-INFRINGEMENT.
+
+    See the Apache Version 2.0 License for specific language governing permissions
+    and limitations under the License.
+    ***************************************************************************** */function t(t,e){var n,r,i,o,s={label:0,sent:function(){if(1&i[0])throw i[1];return i[1]},trys:[],ops:[]};return o={next:l(0),throw:l(1),return:l(2)},"function"==typeof Symbol&&(o[Symbol.iterator]=function(){return this}),o;function l(o){return function(l){return function(o){if(n)throw new TypeError("Generator is already executing.");for(;s;)try{if(n=1,r&&(i=2&o[0]?r.return:o[0]?r.throw||((i=r.return)&&i.call(r),0):r.next)&&!(i=i.call(r,o[1])).done)return i;switch(r=0,i&&(o=[2&o[0],i.value]),o[0]){case 0:case 1:i=o;break;case 4:return s.label++,{value:o[1],done:!1};case 5:s.label++,r=o[1],o=[0];continue;case 7:o=s.ops.pop(),s.trys.pop();continue;default:if(!(i=s.trys,(i=i.length>0&&i[i.length-1])||6!==o[0]&&2!==o[0])){s=0;continue}if(3===o[0]&&(!i||o[1]>i[0]&&o[1]<i[3])){s.label=o[1];break}if(6===o[0]&&s.label<i[1]){s.label=i[1],i=o;break}if(i&&s.label<i[2]){s.label=i[2],s.ops.push(o);break}i[2]&&s.ops.pop(),s.trys.pop();continue}o=e.call(t,s)}catch(t){o=[6,t],r=0}finally{n=i=0}if(5&o[0])throw o[1];return{value:o[0]?o[1]:void 0,done:!0}}([o,l])}}}var e=function(t,e){this.next=null,this.key=t,this.data=e,this.left=null,this.right=null};function n(t,e){return t>e?1:t<e?-1:0}function r(t,n,r){for(var i=new e(null,null),o=i,s=i;;){var l=r(t,n.key);if(l<0){if(null===n.left)break;if(r(t,n.left.key)<0){var h=n.left;if(n.left=h.right,h.right=n,null===(n=h).left)break}s.left=n,s=n,n=n.left}else{if(!(l>0))break;if(null===n.right)break;if(r(t,n.right.key)>0){h=n.right;if(n.right=h.left,h.left=n,null===(n=h).right)break}o.right=n,o=n,n=n.right}}return o.right=n.left,s.left=n.right,n.left=i.right,n.right=i.left,n}function i(t,n,i,o){var s=new e(t,n);if(null===i)return s.left=s.right=null,s;var l=o(t,(i=r(t,i,o)).key);return l<0?(s.left=i.left,s.right=i,i.left=null):l>=0&&(s.right=i.right,s.left=i,i.right=null),s}function o(t,e,n){var i=null,o=null;if(e){var s=n((e=r(t,e,n)).key,t);0===s?(i=e.left,o=e.right):s<0?(o=e.right,e.right=null,i=e):(i=e.left,e.left=null,o=e)}return{left:i,right:o}}function s(t,e,n,r,i){if(t){r(e+(n?"└── ":"├── ")+i(t)+"\n");var o=e+(n?"    ":"│   ");t.left&&s(t.left,o,!1,r,i),t.right&&s(t.right,o,!0,r,i)}}var l=function(){function l(t){void 0===t&&(t=n),this._root=null,this._size=0,this._comparator=t}return l.prototype.insert=function(t,e){return this._size++,this._root=i(t,e,this._root,this._comparator)},l.prototype.add=function(t,n){var i=new e(t,n);null===this._root&&(i.left=i.right=null,this._size++,this._root=i);var o=this._comparator,s=r(t,this._root,o),l=o(t,s.key);return 0===l?this._root=s:(l<0?(i.left=s.left,i.right=s,s.left=null):l>0&&(i.right=s.right,i.left=s,s.right=null),this._size++,this._root=i),this._root},l.prototype.remove=function(t){this._root=this._remove(t,this._root,this._comparator)},l.prototype._remove=function(t,e,n){var i;return null===e?null:0===n(t,(e=r(t,e,n)).key)?(null===e.left?i=e.right:(i=r(t,e.left,n)).right=e.right,this._size--,i):e},l.prototype.pop=function(){var t=this._root;if(t){for(;t.left;)t=t.left;return this._root=r(t.key,this._root,this._comparator),this._root=this._remove(t.key,this._root,this._comparator),{key:t.key,data:t.data}}return null},l.prototype.findStatic=function(t){for(var e=this._root,n=this._comparator;e;){var r=n(t,e.key);if(0===r)return e;e=r<0?e.left:e.right}return null},l.prototype.find=function(t){return this._root&&(this._root=r(t,this._root,this._comparator),0!==this._comparator(t,this._root.key))?null:this._root},l.prototype.contains=function(t){for(var e=this._root,n=this._comparator;e;){var r=n(t,e.key);if(0===r)return!0;e=r<0?e.left:e.right}return!1},l.prototype.forEach=function(t,e){for(var n=this._root,r=[],i=!1;!i;)null!==n?(r.push(n),n=n.left):0!==r.length?(n=r.pop(),t.call(e,n),n=n.right):i=!0;return this},l.prototype.range=function(t,e,n,r){for(var i=[],o=this._comparator,s=this._root;0!==i.length||s;)if(s)i.push(s),s=s.left;else{if(o((s=i.pop()).key,e)>0)break;if(o(s.key,t)>=0&&n.call(r,s))return this;s=s.right}return this},l.prototype.keys=function(){var t=[];return this.forEach((function(e){var n=e.key;return t.push(n)})),t},l.prototype.values=function(){var t=[];return this.forEach((function(e){var n=e.data;return t.push(n)})),t},l.prototype.min=function(){return this._root?this.minNode(this._root).key:null},l.prototype.max=function(){return this._root?this.maxNode(this._root).key:null},l.prototype.minNode=function(t){if(void 0===t&&(t=this._root),t)for(;t.left;)t=t.left;return t},l.prototype.maxNode=function(t){if(void 0===t&&(t=this._root),t)for(;t.right;)t=t.right;return t},l.prototype.at=function(t){for(var e=this._root,n=!1,r=0,i=[];!n;)if(e)i.push(e),e=e.left;else if(i.length>0){if(e=i.pop(),r===t)return e;r++,e=e.right}else n=!0;return null},l.prototype.next=function(t){var e=this._root,n=null;if(t.right){for(n=t.right;n.left;)n=n.left;return n}for(var r=this._comparator;e;){var i=r(t.key,e.key);if(0===i)break;i<0?(n=e,e=e.left):e=e.right}return n},l.prototype.prev=function(t){var e=this._root,n=null;if(null!==t.left){for(n=t.left;n.right;)n=n.right;return n}for(var r=this._comparator;e;){var i=r(t.key,e.key);if(0===i)break;i<0?e=e.left:(n=e,e=e.right)}return n},l.prototype.clear=function(){return this._root=null,this._size=0,this},l.prototype.toList=function(){return function(t){var n=t,r=[],i=!1,o=new e(null,null),s=o;for(;!i;)n?(r.push(n),n=n.left):r.length>0?n=(n=s=s.next=r.pop()).right:i=!0;return s.next=null,o.next}(this._root)},l.prototype.load=function(t,n,r){void 0===n&&(n=[]),void 0===r&&(r=!1);var i=t.length,o=this._comparator;if(r&&f(t,n,0,i-1,o),null===this._root)this._root=h(t,n,0,i),this._size=i;else{var s=function(t,n,r){var i=new e(null,null),o=i,s=t,l=n;for(;null!==s&&null!==l;)r(s.key,l.key)<0?(o.next=s,s=s.next):(o.next=l,l=l.next),o=o.next;null!==s?o.next=s:null!==l&&(o.next=l);return i.next}(this.toList(),function(t,n){for(var r=new e(null,null),i=r,o=0;o<t.length;o++)i=i.next=new e(t[o],n[o]);return i.next=null,r.next}(t,n),o);i=this._size+i,this._root=u({head:s},0,i)}return this},l.prototype.isEmpty=function(){return null===this._root},Object.defineProperty(l.prototype,"size",{get:function(){return this._size},enumerable:!0,configurable:!0}),Object.defineProperty(l.prototype,"root",{get:function(){return this._root},enumerable:!0,configurable:!0}),l.prototype.toString=function(t){void 0===t&&(t=function(t){return String(t.key)});var e=[];return s(this._root,"",!0,(function(t){return e.push(t)}),t),e.join("")},l.prototype.update=function(t,e,n){var s=this._comparator,l=o(t,this._root,s),h=l.left,u=l.right;s(t,e)<0?u=i(e,n,u,s):h=i(e,n,h,s),this._root=function(t,e,n){return null===e?t:(null===t||((e=r(t.key,e,n)).left=t),e)}(h,u,s)},l.prototype.split=function(t){return o(t,this._root,this._comparator)},l.prototype[Symbol.iterator]=function(){var e,n,r;return t(this,(function(t){switch(t.label){case 0:e=this._root,n=[],r=!1,t.label=1;case 1:return r?[3,6]:null===e?[3,2]:(n.push(e),e=e.left,[3,5]);case 2:return 0===n.length?[3,4]:[4,e=n.pop()];case 3:return t.sent(),e=e.right,[3,5];case 4:r=!0,t.label=5;case 5:return[3,1];case 6:return[2]}}))},l}();function h(t,n,r,i){var o=i-r;if(o>0){var s=r+Math.floor(o/2),l=t[s],u=n[s],f=new e(l,u);return f.left=h(t,n,r,s),f.right=h(t,n,s+1,i),f}return null}function u(t,e,n){var r=n-e;if(r>0){var i=e+Math.floor(r/2),o=u(t,e,i),s=t.head;return s.left=o,t.head=t.head.next,s.right=u(t,i+1,n),s}return null}function f(t,e,n,r,i){if(!(n>=r)){for(var o=t[n+r>>1],s=n-1,l=r+1;;){do{s++}while(i(t[s],o)<0);do{l--}while(i(t[l],o)>0);if(s>=l)break;var h=t[s];t[s]=t[l],t[l]=h,h=e[s],e[s]=e[l],e[l]=h}f(t,e,n,l,i),f(t,e,l+1,r,i)}}const c=(t,e)=>t.ll.x<=e.x&&e.x<=t.ur.x&&t.ll.y<=e.y&&e.y<=t.ur.y,p=(t,e)=>{if(e.ur.x<t.ll.x||t.ur.x<e.ll.x||e.ur.y<t.ll.y||t.ur.y<e.ll.y)return null;const n=t.ll.x<e.ll.x?e.ll.x:t.ll.x,r=t.ur.x<e.ur.x?t.ur.x:e.ur.x;return{ll:{x:n,y:t.ll.y<e.ll.y?e.ll.y:t.ll.y},ur:{x:r,y:t.ur.y<e.ur.y?t.ur.y:e.ur.y}}};let g=Number.EPSILON;void 0===g&&(g=Math.pow(2,-52));const a=g*g,y=(t,e)=>{if(-g<t&&t<g&&-g<e&&e<g)return 0;const n=t-e;return n*n<a*t*e?0:t<e?-1:1};class x{constructor(){this.tree=new l,this.round(0)}round(t){const e=this.tree.add(t),n=this.tree.prev(e);if(null!==n&&0===y(e.key,n.key))return this.tree.remove(t),n.key;const r=this.tree.next(e);return null!==r&&0===y(e.key,r.key)?(this.tree.remove(t),r.key):t}}const b=new class{constructor(){this.reset()}reset(){this.xRounder=new x,this.yRounder=new x}round(t,e){return{x:this.xRounder.round(t),y:this.yRounder.round(e)}}},v=11102230246251565e-32,d=134217729,m=(3+8*v)*v;function E(t,e,n,r,i){let o,s,l,h,u=e[0],f=r[0],c=0,p=0;f>u==f>-u?(o=u,u=e[++c]):(o=f,f=r[++p]);let g=0;if(c<t&&p<n)for(f>u==f>-u?(s=u+o,l=o-(s-u),u=e[++c]):(s=f+o,l=o-(s-f),f=r[++p]),o=s,0!==l&&(i[g++]=l);c<t&&p<n;)f>u==f>-u?(s=o+u,h=s-o,l=o-(s-h)+(u-h),u=e[++c]):(s=o+f,h=s-o,l=o-(s-h)+(f-h),f=r[++p]),o=s,0!==l&&(i[g++]=l);for(;c<t;)s=o+u,h=s-o,l=o-(s-h)+(u-h),u=e[++c],o=s,0!==l&&(i[g++]=l);for(;p<n;)s=o+f,h=s-o,l=o-(s-h)+(f-h),f=r[++p],o=s,0!==l&&(i[g++]=l);return 0===o&&0!==g||(i[g++]=o),g}function S(t){return new Float64Array(t)}const _=22204460492503146e-32,w=11093356479670487e-47,k=S(4),R=S(8),I=S(12),P=S(16),N=S(4);function A(t,e,n,r,i,o){const s=(e-o)*(n-i),l=(t-i)*(r-o),h=s-l,u=Math.abs(s+l);return Math.abs(h)>=33306690738754716e-32*u?h:-function(t,e,n,r,i,o,s){let l,h,u,f,c,p,g,a,y,x,b,v,S,A,O,L,$,M;const z=t-i,B=n-i,G=e-o,T=r-o;A=z*T,p=d*z,g=p-(p-z),a=z-g,p=d*T,y=p-(p-T),x=T-y,O=a*x-(A-g*y-a*y-g*x),L=G*B,p=d*G,g=p-(p-G),a=G-g,p=d*B,y=p-(p-B),x=B-y,$=a*x-(L-g*y-a*y-g*x),b=O-$,c=O-b,k[0]=O-(b+c)+(c-$),v=A+b,c=v-A,S=A-(v-c)+(b-c),b=S-L,c=S-b,k[1]=S-(b+c)+(c-L),M=v+b,c=M-v,k[2]=v-(M-c)+(b-c),k[3]=M;let q=function(t,e){let n=e[0];for(let r=1;r<t;r++)n+=e[r];return n}(4,k),C=_*s;if(q>=C||-q>=C)return q;if(c=t-z,l=t-(z+c)+(c-i),c=n-B,u=n-(B+c)+(c-i),c=e-G,h=e-(G+c)+(c-o),c=r-T,f=r-(T+c)+(c-o),0===l&&0===h&&0===u&&0===f)return q;if(C=w*s+m*Math.abs(q),q+=z*f+T*l-(G*u+B*h),q>=C||-q>=C)return q;A=l*T,p=d*l,g=p-(p-l),a=l-g,p=d*T,y=p-(p-T),x=T-y,O=a*x-(A-g*y-a*y-g*x),L=h*B,p=d*h,g=p-(p-h),a=h-g,p=d*B,y=p-(p-B),x=B-y,$=a*x-(L-g*y-a*y-g*x),b=O-$,c=O-b,N[0]=O-(b+c)+(c-$),v=A+b,c=v-A,S=A-(v-c)+(b-c),b=S-L,c=S-b,N[1]=S-(b+c)+(c-L),M=v+b,c=M-v,N[2]=v-(M-c)+(b-c),N[3]=M;const F=E(4,k,4,N,R);A=z*f,p=d*z,g=p-(p-z),a=z-g,p=d*f,y=p-(p-f),x=f-y,O=a*x-(A-g*y-a*y-g*x),L=G*u,p=d*G,g=p-(p-G),a=G-g,p=d*u,y=p-(p-u),x=u-y,$=a*x-(L-g*y-a*y-g*x),b=O-$,c=O-b,N[0]=O-(b+c)+(c-$),v=A+b,c=v-A,S=A-(v-c)+(b-c),b=S-L,c=S-b,N[1]=S-(b+c)+(c-L),M=v+b,c=M-v,N[2]=v-(M-c)+(b-c),N[3]=M;const j=E(F,R,4,N,I);A=l*f,p=d*l,g=p-(p-l),a=l-g,p=d*f,y=p-(p-f),x=f-y,O=a*x-(A-g*y-a*y-g*x),L=h*u,p=d*h,g=p-(p-h),a=h-g,p=d*u,y=p-(p-u),x=u-y,$=a*x-(L-g*y-a*y-g*x),b=O-$,c=O-b,N[0]=O-(b+c)+(c-$),v=A+b,c=v-A,S=A-(v-c)+(b-c),b=S-L,c=S-b,N[1]=S-(b+c)+(c-L),M=v+b,c=M-v,N[2]=v-(M-c)+(b-c),N[3]=M;const U=E(j,I,4,N,P);return P[U-1]}(t,e,n,r,i,o,u)}const O=(t,e)=>t.x*e.y-t.y*e.x,L=(t,e)=>t.x*e.x+t.y*e.y,$=(t,e,n)=>{const r=A(t.x,t.y,e.x,e.y,n.x,n.y);return r>0?-1:r<0?1:0},M=t=>Math.sqrt(L(t,t)),z=(t,e,n)=>{const r={x:e.x-t.x,y:e.y-t.y},i={x:n.x-t.x,y:n.y-t.y};return O(i,r)/M(i)/M(r)},B=(t,e,n)=>{const r={x:e.x-t.x,y:e.y-t.y},i={x:n.x-t.x,y:n.y-t.y};return L(i,r)/M(i)/M(r)},G=(t,e,n)=>0===e.y?null:{x:t.x+e.x/e.y*(n-t.y),y:n},T=(t,e,n)=>0===e.x?null:{x:n,y:t.y+e.y/e.x*(n-t.x)};class q{static compare(t,e){const n=q.comparePoints(t.point,e.point);return 0!==n?n:(t.point!==e.point&&t.link(e),t.isLeft!==e.isLeft?t.isLeft?1:-1:F.compare(t.segment,e.segment))}static comparePoints(t,e){return t.x<e.x?-1:t.x>e.x?1:t.y<e.y?-1:t.y>e.y?1:0}constructor(t,e){void 0===t.events?t.events=[this]:t.events.push(this),this.point=t,this.isLeft=e}link(t){if(t.point===this.point)throw new Error("Tried to link already linked events");const e=t.point.events;for(let t=0,n=e.length;t<n;t++){const n=e[t];this.point.events.push(n),n.point=this.point}this.checkForConsuming()}checkForConsuming(){const t=this.point.events.length;for(let e=0;e<t;e++){const n=this.point.events[e];if(void 0===n.segment.consumedBy)for(let r=e+1;r<t;r++){const t=this.point.events[r];void 0===t.consumedBy&&(n.otherSE.point.events===t.otherSE.point.events&&n.segment.consume(t.segment))}}}getAvailableLinkedEvents(){const t=[];for(let e=0,n=this.point.events.length;e<n;e++){const n=this.point.events[e];n!==this&&!n.segment.ringOut&&n.segment.isInResult()&&t.push(n)}return t}getLeftmostComparator(t){const e=new Map,n=n=>{const r=n.otherSE;e.set(n,{sine:z(this.point,t.point,r.point),cosine:B(this.point,t.point,r.point)})};return(t,r)=>{e.has(t)||n(t),e.has(r)||n(r);const{sine:i,cosine:o}=e.get(t),{sine:s,cosine:l}=e.get(r);return i>=0&&s>=0?o<l?1:o>l?-1:0:i<0&&s<0?o<l?-1:o>l?1:0:s<i?-1:s>i?1:0}}}let C=0;class F{static compare(t,e){const n=t.leftSE.point.x,r=e.leftSE.point.x,i=t.rightSE.point.x,o=e.rightSE.point.x;if(o<n)return 1;if(i<r)return-1;const s=t.leftSE.point.y,l=e.leftSE.point.y,h=t.rightSE.point.y,u=e.rightSE.point.y;if(n<r){if(l<s&&l<h)return 1;if(l>s&&l>h)return-1;const n=t.comparePoint(e.leftSE.point);if(n<0)return 1;if(n>0)return-1;const r=e.comparePoint(t.rightSE.point);return 0!==r?r:-1}if(n>r){if(s<l&&s<u)return-1;if(s>l&&s>u)return 1;const n=e.comparePoint(t.leftSE.point);if(0!==n)return n;const r=t.comparePoint(e.rightSE.point);return r<0?1:r>0?-1:1}if(s<l)return-1;if(s>l)return 1;if(i<o){const n=e.comparePoint(t.rightSE.point);if(0!==n)return n}if(i>o){const n=t.comparePoint(e.rightSE.point);if(n<0)return 1;if(n>0)return-1}if(i!==o){const t=h-s,e=i-n,f=u-l,c=o-r;if(t>e&&f<c)return 1;if(t<e&&f>c)return-1}return i>o?1:i<o||h<u?-1:h>u?1:t.id<e.id?-1:t.id>e.id?1:0}constructor(t,e,n,r){this.id=++C,this.leftSE=t,t.segment=this,t.otherSE=e,this.rightSE=e,e.segment=this,e.otherSE=t,this.rings=n,this.windings=r}static fromRing(t,e,n){let r,i,o;const s=q.comparePoints(t,e);if(s<0)r=t,i=e,o=1;else{if(!(s>0))throw new Error(`Tried to create degenerate segment at [${t.x}, ${t.y}]`);r=e,i=t,o=-1}const l=new q(r,!0),h=new q(i,!1);return new F(l,h,[n],[o])}replaceRightSE(t){this.rightSE=t,this.rightSE.segment=this,this.rightSE.otherSE=this.leftSE,this.leftSE.otherSE=this.rightSE}bbox(){const t=this.leftSE.point.y,e=this.rightSE.point.y;return{ll:{x:this.leftSE.point.x,y:t<e?t:e},ur:{x:this.rightSE.point.x,y:t>e?t:e}}}vector(){return{x:this.rightSE.point.x-this.leftSE.point.x,y:this.rightSE.point.y-this.leftSE.point.y}}isAnEndpoint(t){return t.x===this.leftSE.point.x&&t.y===this.leftSE.point.y||t.x===this.rightSE.point.x&&t.y===this.rightSE.point.y}comparePoint(t){if(this.isAnEndpoint(t))return 0;const e=this.leftSE.point,n=this.rightSE.point,r=this.vector();if(e.x===n.x)return t.x===e.x?0:t.x<e.x?1:-1;const i=(t.y-e.y)/r.y,o=e.x+i*r.x;if(t.x===o)return 0;const s=(t.x-e.x)/r.x,l=e.y+s*r.y;return t.y===l?0:t.y<l?-1:1}getIntersection(t){const e=this.bbox(),n=t.bbox(),r=p(e,n);if(null===r)return null;const i=this.leftSE.point,o=this.rightSE.point,s=t.leftSE.point,l=t.rightSE.point,h=c(e,s)&&0===this.comparePoint(s),u=c(n,i)&&0===t.comparePoint(i),f=c(e,l)&&0===this.comparePoint(l),g=c(n,o)&&0===t.comparePoint(o);if(u&&h)return g&&!f?o:!g&&f?l:null;if(u)return f&&i.x===l.x&&i.y===l.y?null:i;if(h)return g&&o.x===s.x&&o.y===s.y?null:s;if(g&&f)return null;if(g)return o;if(f)return l;const a=((t,e,n,r)=>{if(0===e.x)return T(n,r,t.x);if(0===r.x)return T(t,e,n.x);if(0===e.y)return G(n,r,t.y);if(0===r.y)return G(t,e,n.y);const i=O(e,r);if(0==i)return null;const o={x:n.x-t.x,y:n.y-t.y},s=O(o,e)/i,l=O(o,r)/i;return{x:(t.x+l*e.x+(n.x+s*r.x))/2,y:(t.y+l*e.y+(n.y+s*r.y))/2}})(i,this.vector(),s,t.vector());return null===a?null:c(r,a)?b.round(a.x,a.y):null}split(t){const e=[],n=void 0!==t.events,r=new q(t,!0),i=new q(t,!1),o=this.rightSE;this.replaceRightSE(i),e.push(i),e.push(r);const s=new F(r,o,this.rings.slice(),this.windings.slice());return q.comparePoints(s.leftSE.point,s.rightSE.point)>0&&s.swapEvents(),q.comparePoints(this.leftSE.point,this.rightSE.point)>0&&this.swapEvents(),n&&(r.checkForConsuming(),i.checkForConsuming()),e}swapEvents(){const t=this.rightSE;this.rightSE=this.leftSE,this.leftSE=t,this.leftSE.isLeft=!0,this.rightSE.isLeft=!1;for(let t=0,e=this.windings.length;t<e;t++)this.windings[t]*=-1}consume(t){let e=this,n=t;for(;e.consumedBy;)e=e.consumedBy;for(;n.consumedBy;)n=n.consumedBy;const r=F.compare(e,n);if(0!==r){if(r>0){const t=e;e=n,n=t}if(e.prev===n){const t=e;e=n,n=t}for(let t=0,r=n.rings.length;t<r;t++){const r=n.rings[t],i=n.windings[t],o=e.rings.indexOf(r);-1===o?(e.rings.push(r),e.windings.push(i)):e.windings[o]+=i}n.rings=null,n.windings=null,n.consumedBy=e,n.leftSE.consumedBy=e.leftSE,n.rightSE.consumedBy=e.rightSE}}prevInResult(){return void 0!==this._prevInResult||(this.prev?this.prev.isInResult()?this._prevInResult=this.prev:this._prevInResult=this.prev.prevInResult():this._prevInResult=null),this._prevInResult}beforeState(){if(void 0!==this._beforeState)return this._beforeState;if(this.prev){const t=this.prev.consumedBy||this.prev;this._beforeState=t.afterState()}else this._beforeState={rings:[],windings:[],multiPolys:[]};return this._beforeState}afterState(){if(void 0!==this._afterState)return this._afterState;const t=this.beforeState();this._afterState={rings:t.rings.slice(0),windings:t.windings.slice(0),multiPolys:[]};const e=this._afterState.rings,n=this._afterState.windings,r=this._afterState.multiPolys;for(let t=0,r=this.rings.length;t<r;t++){const r=this.rings[t],i=this.windings[t],o=e.indexOf(r);-1===o?(e.push(r),n.push(i)):n[o]+=i}const i=[],o=[];for(let t=0,r=e.length;t<r;t++){if(0===n[t])continue;const r=e[t],s=r.poly;if(-1===o.indexOf(s))if(r.isExterior)i.push(s);else{-1===o.indexOf(s)&&o.push(s);const t=i.indexOf(r.poly);-1!==t&&i.splice(t,1)}}for(let t=0,e=i.length;t<e;t++){const e=i[t].multiPoly;-1===r.indexOf(e)&&r.push(e)}return this._afterState}isInResult(){if(this.consumedBy)return!1;if(void 0!==this._isInResult)return this._isInResult;const t=this.beforeState().multiPolys,e=this.afterState().multiPolys;switch(H.type){case"union":{const n=0===t.length,r=0===e.length;this._isInResult=n!==r;break}case"intersection":{let n,r;t.length<e.length?(n=t.length,r=e.length):(n=e.length,r=t.length),this._isInResult=r===H.numMultiPolys&&n<r;break}case"xor":{const n=Math.abs(t.length-e.length);this._isInResult=n%2==1;break}case"difference":{const n=t=>1===t.length&&t[0].isSubject;this._isInResult=n(t)!==n(e);break}default:throw new Error(`Unrecognized operation type found ${H.type}`)}return this._isInResult}}class j{constructor(t,e,n){if(!Array.isArray(t)||0===t.length)throw new Error("Input geometry is not a valid Polygon or MultiPolygon");if(this.poly=e,this.isExterior=n,this.segments=[],"number"!=typeof t[0][0]||"number"!=typeof t[0][1])throw new Error("Input geometry is not a valid Polygon or MultiPolygon");const r=b.round(t[0][0],t[0][1]);this.bbox={ll:{x:r.x,y:r.y},ur:{x:r.x,y:r.y}};let i=r;for(let e=1,n=t.length;e<n;e++){if("number"!=typeof t[e][0]||"number"!=typeof t[e][1])throw new Error("Input geometry is not a valid Polygon or MultiPolygon");let n=b.round(t[e][0],t[e][1]);n.x===i.x&&n.y===i.y||(this.segments.push(F.fromRing(i,n,this)),n.x<this.bbox.ll.x&&(this.bbox.ll.x=n.x),n.y<this.bbox.ll.y&&(this.bbox.ll.y=n.y),n.x>this.bbox.ur.x&&(this.bbox.ur.x=n.x),n.y>this.bbox.ur.y&&(this.bbox.ur.y=n.y),i=n)}r.x===i.x&&r.y===i.y||this.segments.push(F.fromRing(i,r,this))}getSweepEvents(){const t=[];for(let e=0,n=this.segments.length;e<n;e++){const n=this.segments[e];t.push(n.leftSE),t.push(n.rightSE)}return t}}class U{constructor(t,e){if(!Array.isArray(t))throw new Error("Input geometry is not a valid Polygon or MultiPolygon");this.exteriorRing=new j(t[0],this,!0),this.bbox={ll:{x:this.exteriorRing.bbox.ll.x,y:this.exteriorRing.bbox.ll.y},ur:{x:this.exteriorRing.bbox.ur.x,y:this.exteriorRing.bbox.ur.y}},this.interiorRings=[];for(let e=1,n=t.length;e<n;e++){const n=new j(t[e],this,!1);n.bbox.ll.x<this.bbox.ll.x&&(this.bbox.ll.x=n.bbox.ll.x),n.bbox.ll.y<this.bbox.ll.y&&(this.bbox.ll.y=n.bbox.ll.y),n.bbox.ur.x>this.bbox.ur.x&&(this.bbox.ur.x=n.bbox.ur.x),n.bbox.ur.y>this.bbox.ur.y&&(this.bbox.ur.y=n.bbox.ur.y),this.interiorRings.push(n)}this.multiPoly=e}getSweepEvents(){const t=this.exteriorRing.getSweepEvents();for(let e=0,n=this.interiorRings.length;e<n;e++){const n=this.interiorRings[e].getSweepEvents();for(let e=0,r=n.length;e<r;e++)t.push(n[e])}return t}}class Y{constructor(t,e){if(!Array.isArray(t))throw new Error("Input geometry is not a valid Polygon or MultiPolygon");try{"number"==typeof t[0][0][0]&&(t=[t])}catch(t){}this.polys=[],this.bbox={ll:{x:Number.POSITIVE_INFINITY,y:Number.POSITIVE_INFINITY},ur:{x:Number.NEGATIVE_INFINITY,y:Number.NEGATIVE_INFINITY}};for(let e=0,n=t.length;e<n;e++){const n=new U(t[e],this);n.bbox.ll.x<this.bbox.ll.x&&(this.bbox.ll.x=n.bbox.ll.x),n.bbox.ll.y<this.bbox.ll.y&&(this.bbox.ll.y=n.bbox.ll.y),n.bbox.ur.x>this.bbox.ur.x&&(this.bbox.ur.x=n.bbox.ur.x),n.bbox.ur.y>this.bbox.ur.y&&(this.bbox.ur.y=n.bbox.ur.y),this.polys.push(n)}this.isSubject=e}getSweepEvents(){const t=[];for(let e=0,n=this.polys.length;e<n;e++){const n=this.polys[e].getSweepEvents();for(let e=0,r=n.length;e<r;e++)t.push(n[e])}return t}}class V{static factory(t){const e=[];for(let n=0,r=t.length;n<r;n++){const r=t[n];if(!r.isInResult()||r.ringOut)continue;let i=null,o=r.leftSE,s=r.rightSE;const l=[o],h=o.point,u=[];for(;i=o,o=s,l.push(o),o.point!==h;)for(;;){const t=o.getAvailableLinkedEvents();if(0===t.length){const t=l[0].point,e=l[l.length-1].point;throw new Error(`Unable to complete output ring starting at [${t.x}, ${t.y}]. Last matching segment found ends at [${e.x}, ${e.y}].`)}if(1===t.length){s=t[0].otherSE;break}let n=null;for(let t=0,e=u.length;t<e;t++)if(u[t].point===o.point){n=t;break}if(null!==n){const t=u.splice(n)[0],r=l.splice(t.index);r.unshift(r[0].otherSE),e.push(new V(r.reverse()));continue}u.push({index:l.length,point:o.point});const r=o.getLeftmostComparator(i);s=t.sort(r)[0].otherSE;break}e.push(new V(l))}return e}constructor(t){this.events=t;for(let e=0,n=t.length;e<n;e++)t[e].segment.ringOut=this;this.poly=null}getGeom(){let t=this.events[0].point;const e=[t];for(let n=1,r=this.events.length-1;n<r;n++){const r=this.events[n].point,i=this.events[n+1].point;0!==$(r,t,i)&&(e.push(r),t=r)}if(1===e.length)return null;const n=e[0],r=e[1];0===$(n,t,r)&&e.shift(),e.push(e[0]);const i=this.isExteriorRing()?1:-1,o=this.isExteriorRing()?0:e.length-1,s=this.isExteriorRing()?e.length:-1,l=[];for(let t=o;t!=s;t+=i)l.push([e[t].x,e[t].y]);return l}isExteriorRing(){if(void 0===this._isExteriorRing){const t=this.enclosingRing();this._isExteriorRing=!t||!t.isExteriorRing()}return this._isExteriorRing}enclosingRing(){return void 0===this._enclosingRing&&(this._enclosingRing=this._calcEnclosingRing()),this._enclosingRing}_calcEnclosingRing(){let t=this.events[0];for(let e=1,n=this.events.length;e<n;e++){const n=this.events[e];q.compare(t,n)>0&&(t=n)}let e=t.segment.prevInResult(),n=e?e.prevInResult():null;for(;;){if(!e)return null;if(!n)return e.ringOut;if(n.ringOut!==e.ringOut)return n.ringOut.enclosingRing()!==e.ringOut?e.ringOut:e.ringOut.enclosingRing();e=n.prevInResult(),n=e?e.prevInResult():null}}}class X{constructor(t){this.exteriorRing=t,t.poly=this,this.interiorRings=[]}addInterior(t){this.interiorRings.push(t),t.poly=this}getGeom(){const t=[this.exteriorRing.getGeom()];if(null===t[0])return null;for(let e=0,n=this.interiorRings.length;e<n;e++){const n=this.interiorRings[e].getGeom();null!==n&&t.push(n)}return t}}class Q{constructor(t){this.rings=t,this.polys=this._composePolys(t)}getGeom(){const t=[];for(let e=0,n=this.polys.length;e<n;e++){const n=this.polys[e].getGeom();null!==n&&t.push(n)}return t}_composePolys(t){const e=[];for(let n=0,r=t.length;n<r;n++){const r=t[n];if(!r.poly)if(r.isExteriorRing())e.push(new X(r));else{const t=r.enclosingRing();t.poly||e.push(new X(t)),t.poly.addInterior(r)}}return e}}class W{constructor(t){let e=arguments.length>1&&void 0!==arguments[1]?arguments[1]:F.compare;this.queue=t,this.tree=new l(e),this.segments=[]}process(t){const e=t.segment,n=[];if(t.consumedBy)return t.isLeft?this.queue.remove(t.otherSE):this.tree.remove(e),n;const r=t.isLeft?this.tree.add(e):this.tree.find(e);if(!r)throw new Error(`Unable to find segment #${e.id} [${e.leftSE.point.x}, ${e.leftSE.point.y}] -> [${e.rightSE.point.x}, ${e.rightSE.point.y}] in SweepLine tree.`);let i,o,s=r,l=r;for(;void 0===i;)s=this.tree.prev(s),null===s?i=null:void 0===s.key.consumedBy&&(i=s.key);for(;void 0===o;)l=this.tree.next(l),null===l?o=null:void 0===l.key.consumedBy&&(o=l.key);if(t.isLeft){let r=null;if(i){const t=i.getIntersection(e);if(null!==t&&(e.isAnEndpoint(t)||(r=t),!i.isAnEndpoint(t))){const e=this._splitSafely(i,t);for(let t=0,r=e.length;t<r;t++)n.push(e[t])}}let s=null;if(o){const t=o.getIntersection(e);if(null!==t&&(e.isAnEndpoint(t)||(s=t),!o.isAnEndpoint(t))){const e=this._splitSafely(o,t);for(let t=0,r=e.length;t<r;t++)n.push(e[t])}}if(null!==r||null!==s){let t=null;if(null===r)t=s;else if(null===s)t=r;else{t=q.comparePoints(r,s)<=0?r:s}this.queue.remove(e.rightSE),n.push(e.rightSE);const i=e.split(t);for(let t=0,e=i.length;t<e;t++)n.push(i[t])}n.length>0?(this.tree.remove(e),n.push(t)):(this.segments.push(e),e.prev=i)}else{if(i&&o){const t=i.getIntersection(o);if(null!==t){if(!i.isAnEndpoint(t)){const e=this._splitSafely(i,t);for(let t=0,r=e.length;t<r;t++)n.push(e[t])}if(!o.isAnEndpoint(t)){const e=this._splitSafely(o,t);for(let t=0,r=e.length;t<r;t++)n.push(e[t])}}}this.tree.remove(e)}return n}_splitSafely(t,e){this.tree.remove(t);const n=t.rightSE;this.queue.remove(n);const r=t.split(e);return r.push(n),void 0===t.consumedBy&&this.tree.add(t),r}}const Z="undefined"!=typeof process&&process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE||1e6,D="undefined"!=typeof process&&process.env.POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS||1e6;const H=new class{run(t,e,n){H.type=t,b.reset();const r=[new Y(e,!0)];for(let t=0,e=n.length;t<e;t++)r.push(new Y(n[t],!1));if(H.numMultiPolys=r.length,"difference"===H.type){const t=r[0];let e=1;for(;e<r.length;)null!==p(r[e].bbox,t.bbox)?e++:r.splice(e,1)}if("intersection"===H.type)for(let t=0,e=r.length;t<e;t++){const e=r[t];for(let n=t+1,i=r.length;n<i;n++)if(null===p(e.bbox,r[n].bbox))return[]}const i=new l(q.compare);for(let t=0,e=r.length;t<e;t++){const e=r[t].getSweepEvents();for(let t=0,n=e.length;t<n;t++)if(i.insert(e[t]),i.size>Z)throw new Error("Infinite loop when putting segment endpoints in a priority queue (queue size too big).")}const o=new W(i);let s=i.size,h=i.pop();for(;h;){const t=h.key;if(i.size===s){const e=t.segment;throw new Error(`Unable to pop() ${t.isLeft?"left":"right"} SweepEvent [${t.point.x}, ${t.point.y}] from segment #${e.id} [${e.leftSE.point.x}, ${e.leftSE.point.y}] -> [${e.rightSE.point.x}, ${e.rightSE.point.y}] from queue.`)}if(i.size>Z)throw new Error("Infinite loop when passing sweep line over endpoints (queue size too big).");if(o.segments.length>D)throw new Error("Infinite loop when passing sweep line over endpoints (too many sweep line segments).");const e=o.process(t);for(let t=0,n=e.length;t<n;t++){const n=e[t];void 0===n.consumedBy&&i.insert(n)}s=i.size,h=i.pop()}b.reset();const u=V.factory(o.segments);return new Q(u).getGeom()}};var J={union:function(t){for(var e=arguments.length,n=new Array(e>1?e-1:0),r=1;r<e;r++)n[r-1]=arguments[r];return H.run("union",t,n)},intersection:function(t){for(var e=arguments.length,n=new Array(e>1?e-1:0),r=1;r<e;r++)n[r-1]=arguments[r];return H.run("intersection",t,n)},xor:function(t){for(var e=arguments.length,n=new Array(e>1?e-1:0),r=1;r<e;r++)n[r-1]=arguments[r];return H.run("xor",t,n)},difference:function(t){for(var e=arguments.length,n=new Array(e>1?e-1:0),r=1;r<e;r++)n[r-1]=arguments[r];return H.run("difference",t,n)}};return J}));
+
+</script>
+<!-- earcut 3.2.4 (ISC, Mapbox) -->
+<script>!function(t,n){"object"==typeof exports&&"undefined"!=typeof module?n(exports):"function"==typeof define&&define.amd?define(["exports"],n):n((t="undefined"!=typeof globalThis?globalThis:t||self).earcut={})}(this,function(t){"use strict";const n=new Set;let e=!1;function r(t,n,e,r,x){let o=null;if(x===C(t,n,e,r)>0)for(let x=n;x<e;x+=r)o=L(x/r|0,t[x],t[x+1],o);else for(let x=e-r;x>=n;x-=r)o=L(x/r|0,t[x],t[x+1],o);return o&&P(o,o.next)&&(q(o),o=o.next),o}function x(t,r=t){const x=r===t;let o,i=t;do{o=!1,i===i.next||0!==n.size&&n.has(i)||!P(i,i.next)&&0!==O(i.prev,i,i.next)?(x||i!==r)&&(i=i.next,o=!x):((x||i===r)&&(r=i.prev),e=!0,q(i),i=i.prev,o=!0)}while(o||i!==r);return r}function o(t,n,r,o,c){c&&function(t,n,e,r){let x=t,o=0;do{x.z=j(x.x,x.y,n,e,r),Z[o++]=x,x=x.next}while(x!==t);!function(t){if(t<=32){for(let n=1;n<t;n++){const t=Z[n],e=t.z;let r=n-1;for(;r>=0&&Z[r].z>e;)Z[r+1]=Z[r],r--;Z[r+1]=t}return}A.length<t&&(A=new Uint32Array(t),z=new Uint32Array(t),b=new Array(t));for(let n=0;n<t;n++)A[n]=Z[n].z;I(t,Z,A,b,z,0),I(t,b,z,Z,A,8),I(t,Z,A,b,z,16),I(t,b,z,Z,A,24)}(o);let i=null;for(let t=0;t<o;t++){const n=Z[t];n.prevZ=i,i&&(i.nextZ=n),i=n}i.nextZ=null,Z.fill(null,0,o),b.fill(null,0,o)}(t,r,o,c);let y=t,s=!1;for(;t.prev!==t.next;){const a=t.prev,h=t.next;if(O(a,t,h)<0&&(c?l(t,r,o,c):i(t)))n.push(a.i,t.i,h.i),q(t),t=h,y=h;else if((t=h)===y){if(e=!1,t=x(t),e){y=t;continue}if(!s){y=t=f(t,n),s=!0;continue}u(t,n,r,o,c);break}}}function i(t){const n=t.prev,e=t,r=t.next,x=n.x,o=e.x,i=r.x,l=n.y,f=e.y,u=r.y,c=Math.min(x,o,i),y=Math.min(l,f,u),s=Math.max(x,o,i),a=Math.max(l,f,u);let h=r.next;for(;h!==n;){if(h.x>=c&&h.x<=s&&h.y>=y&&h.y<=a&&(x!==h.x||l!==h.y)&&F(x,l,o,f,i,u,h.x,h.y)&&O(h.prev,h,h.next)>=0)return!1;h=h.next}return!0}function l(t,n,e,r){const x=t.prev,o=t,i=t.next,l=x.x,f=o.x,u=i.x,c=x.y,y=o.y,s=i.y,a=Math.min(l,f,u),h=Math.min(c,y,s),p=Math.max(l,f,u),v=Math.max(c,y,s),M=j(a,h,n,e,r),d=j(p,v,n,e,r);let g=t.prevZ;for(;g&&g.z>=M;){if(g.x>=a&&g.x<=p&&g.y>=h&&g.y<=v&&g!==i&&(l!==g.x||c!==g.y)&&F(l,c,f,y,u,s,g.x,g.y)&&O(g.prev,g,g.next)>=0)return!1;g=g.prevZ}let m=t.nextZ;for(;m&&m.z<=d;){if(m.x>=a&&m.x<=p&&m.y>=h&&m.y<=v&&m!==i&&(l!==m.x||c!==m.y)&&F(l,c,f,y,u,s,m.x,m.y)&&O(m.prev,m,m.next)>=0)return!1;m=m.nextZ}return!0}function f(t,n){let e=t,r=!1;do{const x=e.prev,o=e.next.next;S(x,e,e.next,o,!1)&&_(x,o)&&_(o,x)&&(n.push(x.i,e.i,o.i),q(e),q(e.next),e=t=o,r=!0),e=e.next}while(e!==t);return r?x(e):e}function u(t,n,e,r,i){let l=t;do{let t=l.next.next;for(;t!==l.prev;){if(l.i!==t.i&&N(l,t)){let f=E(l,t);return l=x(l,l.next),f=x(f,f.next),o(l,n,e,r,i),void o(f,n,e,r,i)}t=t.next}l=l.next}while(l!==t)}let c=!1;function y(t,n){return t.x-n.x||t.y-n.y||(t.next.y-t.y)/(t.next.x-t.x)-(n.next.y-n.y)/(n.next.x-n.x)}function s(t,n){const e=function(t,n){let e=n;const r=t.x,x=t.y;let o,i=-1/0;if(P(t,e))return e;for(let n=0,l=0;n<p;n++,l+=4){if(x<h[l+1]||x>h[l+3]||h[l]>r||h[l+2]<=i)continue;const f=g(n);e=m(n);do{if(e.prev.next===e){if(P(t,e.next))return e.next;if(x<=e.y&&x>=e.next.y&&e.next.y!==e.y){const t=e.x+(x-e.y)*(e.next.x-e.x)/(e.next.y-e.y);if(t<=r&&t>i&&(i=t,o=e.x<e.next.x?e:e.next,t===r))return o}}e=e.next}while(e!==f)}if(!o)return null;const l=o.x,f=o.y,u=Math.min(x,f),c=Math.max(x,f);let y=1/0;for(let n=0,s=0;n<p;n++,s+=4){if(h[s+2]<l||h[s]>r||h[s+3]<u||h[s+1]>c)continue;const a=g(n);e=m(n);do{if(e.prev.next===e&&r>=e.x&&e.x>=l&&r!==e.x&&F(x<f?r:i,x,l,f,x<f?i:r,x,e.x,e.y)){const n=Math.abs(x-e.y)/(r-e.x);(_(e,t)||e.y===x&&e.next.y===x&&e.next.x>r)&&(n<y||n===y&&(e.x>o.x||e.x===o.x&&w(o,e)))&&(o=e,y=n)}e=e.next}while(e!==a)}return o}(t,n);if(!e)return n;const r=E(e,t);return d(e,r.next.next),x(r,r.next),x(e,e.next)}const a=16;let h=new Float64Array(0),p=0;const v=[],M=[];function d(t,n){let e=t;do{const t=p++;v[t]=e;let r=e.x,x=e.y,o=e.x,i=e.y,l=0;do{const n=e.next;e.z=t,n.x<r&&(r=n.x),n.x>o&&(o=n.x),n.y<x&&(x=n.y),n.y>i&&(i=n.y),e=n}while(++l<a&&e!==n);M[t]=e;const f=4*t;h[f]=r,h[f+1]=x,h[f+2]=o,h[f+3]=i}while(e!==n)}function g(t){let n=M[t];for(;n.prev.next!==n;)n=n.next;return M[t]=n,n}function m(t){let n=v[t];for(;n.prev.next!==n;)n=n.next;return v[t]=n,n}function w(t,n){return O(t.prev,t,n.prev)<0&&O(n.next,t,t.next)<0}const Z=[];let b=[],A=new Uint32Array(0),z=new Uint32Array(0);const U=new Uint32Array(256);function I(t,n,e,r,x,o){U.fill(0);for(let n=0;n<t;n++)U[e[n]>>>o&255]++;let i=0;for(let t=0;t<256;t++){const n=U[t];U[t]=i,i+=n}for(let i=0;i<t;i++){const t=e[i],l=U[t>>>o&255]++;r[l]=n[i],x[l]=t}}function j(t,n,e,r,x){return(t=1431655765&((t=858993459&((t=252645135&((t=16711935&((t=(t-e)*x|0)|t<<8))|t<<4))|t<<2))|t<<1))|(n=1431655765&((n=858993459&((n=252645135&((n=16711935&((n=(n-r)*x|0)|n<<8))|n<<4))|n<<2))|n<<1))<<1}function k(t){let n=t,e=t;do{(n.x<e.x||n.x===e.x&&n.y<e.y)&&(e=n),n=n.next}while(n!==t);return e}function F(t,n,e,r,x,o,i,l){return(x-i)*(n-l)>=(t-i)*(o-l)&&(t-i)*(r-l)>=(e-i)*(n-l)&&(e-i)*(o-l)>=(x-i)*(r-l)}function N(t,n){const e=P(t,n)&&O(t.prev,t,t.next)>0&&O(n.prev,n,n.next)>0;return t.next.i!==n.i&&(e||_(t,n)&&_(n,t)&&(0!==O(t.prev,t,n.prev)||0!==O(t,n.prev,n)))&&!function(t,n){const e=Math.min(t.x,n.x),r=Math.max(t.x,n.x),x=Math.min(t.y,n.y),o=Math.max(t.y,n.y);let i=t;do{const l=i.next;if(i.x>r&&l.x>r||i.x<e&&l.x<e||i.y>o&&l.y>o||i.y<x&&l.y<x)i=l;else{if(i.i!==t.i&&l.i!==t.i&&i.i!==n.i&&l.i!==n.i&&S(i,l,t,n))return!0;i=l}}while(i!==t);return!1}(t,n)&&(e||function(t,n){let e=t,r=!1;const x=(t.x+n.x)/2,o=(t.y+n.y)/2;do{const t=e.next;e.y>o!=t.y>o&&x<(t.x-e.x)*(o-e.y)/(t.y-e.y)+e.x&&(r=!r),e=t}while(e!==t);return r}(t,n))}function O(t,n,e){return(n.y-t.y)*(e.x-n.x)-(n.x-t.x)*(e.y-n.y)}function P(t,n){return t.x===n.x&&t.y===n.y}function S(t,n,e,r,x=!0){const o=O(t,n,e),i=O(t,n,r),l=O(e,r,t),f=O(e,r,n);return(o>0&&i<0||o<0&&i>0)&&(l>0&&f<0||l<0&&f>0)||!!x&&(!(0!==o||!T(t,e,n))||(!(0!==i||!T(t,r,n))||(!(0!==l||!T(e,t,r))||!(0!==f||!T(e,n,r)))))}function T(t,n,e){return n.x<=Math.max(t.x,e.x)&&n.x>=Math.min(t.x,e.x)&&n.y<=Math.max(t.y,e.y)&&n.y>=Math.min(t.y,e.y)}function _(t,n){return O(t.prev,t,t.next)<0?O(t,n,t.next)>=0&&O(t,t.prev,n)>=0:O(t,n,t.prev)<0||O(t,t.next,n)<0}function E(t,n){const e=B(t.i,t.x,t.y),r=B(n.i,n.x,n.y),x=t.next,o=n.prev;return t.next=n,n.prev=t,e.next=x,x.prev=e,r.next=e,e.prev=r,o.next=r,r.prev=o,r}function L(t,n,e,r){const x=B(t,n,e);return r?(x.next=r.next,x.prev=r,r.next.prev=x,r.next=x):(x.prev=x,x.next=x),x}function q(t){t.next.prev=t.prev,t.prev.next=t.next,t.prevZ&&(t.prevZ.nextZ=t.nextZ),t.nextZ&&(t.nextZ.prevZ=t.prevZ),c&&function(t,n){const e=4*t.z;n.x<h[e]&&(h[e]=n.x),n.y<h[e+1]&&(h[e+1]=n.y),n.x>h[e+2]&&(h[e+2]=n.x),n.y>h[e+3]&&(h[e+3]=n.y)}(t.prev,t.next)}function B(t,n,e){return{i:t,x:n,y:e,prev:null,next:null,z:0,prevZ:null,nextZ:null}}function C(t,n,e,r){let x=0;for(let o=n,i=e-r;o<e;o+=r)x+=(t[i]-t[o])*(t[o+1]+t[i+1]),i=o;return x}let D,G,H,J,K,Q=0,R=0;function V(t,n,e,r,x,o){return(e-t)*(o-n)-(r-n)*(x-t)}function W(t,n,e,r,x,o,i,l){const f=t-i,u=n-l,c=e-i,y=r-l,s=x-i,a=o-l,h=f*f+u*u,p=c*c+y*y,v=s*s+a*a,M=h+p+v;return f*(y*v-p*a)-u*(c*v-p*s)+h*(c*a-y*s)<=1e-13*M*M}function X(t){return t-t%3+(t+1)%3}t.default=function(t,e,i=2){const l=e&&e.length,f=l?e[0]*i:t.length;n.size&&n.clear();let u=r(t,0,f,i,!0);const v=[];if(!u||u.next===u.prev)return v;let M=0,g=0,m=0;if(l&&(u=function(t,e,o,i){const l=[];for(let x=0,o=e.length;x<o;x++){const f=r(t,e[x]*i,x<o-1?e[x+1]*i:t.length,i,!1);f===f.next&&n.add(f),l.push(k(f))}l.sort(y),function(t,n){const e=Math.ceil((t+2*n)/a)+n+2;h.length<4*e&&(h=new Float64Array(4*e));p=0}(t.length/i,e.length),d(o,o),c=!0;for(let t=0;t<l.length;t++)o=s(l[t],o);return c=!1,x(o)}(t,e,u,i)),t.length>80*i){M=t[0],g=t[1];let n=M,e=g;for(let r=i;r<f;r+=i){const x=t[r],o=t[r+1];x<M&&(M=x),o<g&&(g=o),x>n&&(n=x),o>e&&(e=o)}m=Math.max(n-M,e-g),m=0!==m?32767/m:0}return o(u,v,M,g,m),v},t.deviation=function(t,n,e,r){const x=n&&n.length,o=x?n[0]*e:t.length;let i=Math.abs(C(t,0,o,e));if(x)for(let r=0,x=n.length;r<x;r++){const o=n[r]*e,l=r<x-1?n[r+1]*e:t.length;i-=Math.abs(C(t,o,l,e))}let l=0;for(let n=0;n<r.length;n+=3){const x=r[n]*e,o=r[n+1]*e,i=r[n+2]*e;l+=Math.abs((t[x]-t[i])*(t[o+1]-t[x+1])-(t[x]-t[o])*(t[i+1]-t[x+1]))}if(0===l){let n=0;for(let r=0;r<t.length;r+=e)n=Math.max(n,Math.abs(t[r]),Math.abs(t[r+1]));return Math.abs(i)<=t.length*n*n*Number.EPSILON?0:1}return Math.abs((l-i)/i)},t.flatten=function(t){const n=[],e=[],r=t[0][0].length;let x=0,o=0;for(const i of t){for(const t of i)for(let e=0;e<r;e++)n.push(t[e]);o&&(x+=o,e.push(x)),o=i.length}return{vertices:n,holes:e,dimensions:r}},t.refine=function(t,n,e=2){const r=t,x=r.length;if(x<6)return;!function(t){(!D||D.length<t)&&(D=new Int32Array(t));(!G||G.length<t)&&(G=new Int32Array(t));(!K||K.length<t)&&(K=new Uint8Array(t));let n=1;for(;n<4*t;)n<<=1;(!H||H.length<n)&&(H=new Int32Array(n),J=new Uint32Array(n));Q=n-1}(x),R++,G.fill(-1,0,x);let o=0;for(let t=0;t<x;t++){const n=r[t],e=r[X(t)],x=n<e?n:e,i=n<e?e:n;let l=(Math.imul(x,2654435761)^Math.imul(i,2246822507))&Q;for(;J[l]===R;){const n=H[l];if(-1!==n){const e=r[n],f=r[X(n)];if(e===x&&f===i||e===i&&f===x){G[t]=n,G[n]=t,H[l]=-1,K[n]=1,D[o++]=n;break}}l=l+1&Q}J[l]!==R&&(H[l]=t,J[l]=R)}for(;o>0;){const t=D[--o];K[t]=0;const x=G[t];if(-1===x)continue;const i=t-t%3,l=x-x%3,f=i+(t+2)%3,u=i+(t+1)%3,c=l+(x+2)%3,y=l+(x+1)%3,s=r[f],a=r[t],h=r[u],p=r[c],v=n[s*e],M=n[s*e+1],d=n[a*e],g=n[a*e+1],m=n[h*e],w=n[h*e+1],Z=n[p*e],b=n[p*e+1];if(!W(v,M,d,g,m,w,Z,b)&&V(v,M,d,g,Z,b)>0&&V(v,M,Z,b,m,w)>0){r[t]=p,r[x]=s;const n=G[c],e=G[f];G[t]=n,-1!==n&&(G[n]=t),G[x]=e,-1!==e&&(G[e]=x),G[f]=c,G[c]=f,-1!==n&&0===K[t]&&(K[t]=1,D[o++]=t),-1!==e&&0===K[x]&&(K[x]=1,D[o++]=x),-1!==G[u]&&0===K[u]&&(K[u]=1,D[o++]=u),-1!==G[y]&&0===K[y]&&(K[y]=1,D[o++]=y)}}},Object.defineProperty(t,"__esModule",{value:!0})});
+
+window.EARCUT_LIB = window.earcut;</script>
 <script>
 'use strict';
 /* =========================================================
@@ -170,14 +200,25 @@ function effLens(room, ph) {
     return v;
   });
 }
+const isAxis = a => { const m = ((a % 90) + 90) % 90; return m < 0.05 || m > 89.95; };
+function wallHeadings(room) {
+  if (room.walls.length && room.walls.every(w => num(w.dir) !== null)) return room.walls.map(w => num(w.ang) ?? w.dir);
+  let h = room.startDir || 0; return room.walls.map(w => { const a = h * 90; h += w.turn === 'L' ? -1 : 1; return a; });
+}
 function calcRoom(room, opt = {}) {
   const ph = opt.placeholder ? 1.5 : 0;
   const lens = effLens(room, ph);
   const missing = lens.map((v, i) => num(room.walls[i].len) === null && !(room.shape === 'rect' && i >= 2 && num(room.walls[i - 2].len) !== null));
-  const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-  let h = room.startDir || 0, x = 0, y = 0; const pts = [[0, 0]];
-  lens.forEach((L, i) => { const d = dirs[((h % 4) + 4) % 4]; x += d[0] * (L || 0); y += d[1] * (L || 0); pts.push([x, y]); h += room.walls[i].turn === 'L' ? -1 : 1; });
-  const closeErr = Math.hypot(x, y);
+  const heads = wallHeadings(room);
+  // 只有一面斜牆（且未手動指定角度）：由其他牆封閉反推它的方向與長度
+  const sl = room.walls.map(w => num(w.dir) !== null && !isAxis(w.dir) && num(w.ang) === null);
+  const autoK = sl.filter(Boolean).length === 1 ? sl.indexOf(true) : -1; let auto = null;
+  if (autoK >= 0) { let sx = 0, sy = 0; lens.forEach((L, i) => { if (i === autoK) return; const r = heads[i] * Math.PI / 180; sx += Math.cos(r) * (L || 0); sy += Math.sin(r) * (L || 0); }); const gl = Math.hypot(sx, sy);
+    if (gl > 1e-6) { heads[autoK] = Math.atan2(-sy, -sx) * 180 / Math.PI; auto = { k: autoK, ang: (heads[autoK] + 360) % 360, len: gl, meas: num(room.walls[autoK].len) }; lens[autoK] = gl;
+      const others = missing.filter((m, i) => i !== autoK && m).length; if (!others) missing[autoK] = false; } }
+  let x = 0, y = 0; const pts = [[0, 0]];
+  lens.forEach((L, i) => { const r = heads[i] * Math.PI / 180; x += Math.cos(r) * (L || 0); y += Math.sin(r) * (L || 0); if (Math.abs(x) < 1e-9) x = 0; if (Math.abs(y) < 1e-9) y = 0; pts.push([x, y]); });
+  const closeErr = auto ? (auto.meas !== null ? Math.abs(auto.meas - auto.len) : 0) : Math.hypot(x, y);
   let A = 0; for (let i = 0; i < pts.length - 1; i++) A += pts[i][0] * pts[i + 1][1] - pts[i + 1][0] * pts[i][1];
   A /= 2;
   const complete = lens.every(v => num(v) !== null && v > 0) && !missing.some(Boolean);
@@ -192,7 +233,7 @@ function calcRoom(room, opt = {}) {
   }));
   const gross = H !== null ? perim * H : null;
   return {
-    pts, lens, missing, sign: A >= 0 ? 1 : -1, closeErr, complete, perim, area, H,
+    pts, lens, missing, sign: A >= 0 ? 1 : -1, closeErr, complete, perim, area, H, auto,
     gross, openArea, net: gross !== null ? gross - openArea : null,
     tileH: tH, tileArea: tH !== null ? perim * tH - tileOpen : null,
   };
@@ -416,7 +457,11 @@ function vRoom({ r }) {
   const c = calcRoom(r); const rid = r.id; const tgtId = (S.queue[0] || '').split(':')[0];
   const walls = r.walls.map((w, i) => {
     const isLast = i === r.walls.length - 1;
-    const turn = (r.shape !== 'rect' && !isLast) ? `<div class="seg"><button class="${w.turn === 'R' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="R">右轉↱</button><button class="${w.turn === 'L' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="L">左轉↰</button></div>` : '';
+    const slN = r.walls.filter(x => num(x.dir) !== null && !isAxis(x.dir)).length;
+    const turn = (r.shape === 'draw' && num(w.dir) !== null) ? (isAxis(w.dir) ? `<span class="sub">方向 ${Math.round(w.dir)}°</span>`
+      : c.auto && c.auto.k === i ? `<span class="sub" style="color:#7b3fb5">斜牆・角度由其他牆推算 ${c.auto.ang.toFixed(1)}°${c.complete ? '・推算長 ' + fmt(c.auto.len) : ''}</span>`
+      : `<span class="sub" style="color:#7b3fb5">斜牆角度</span><input type="number" inputmode="decimal" step="0.1" style="width:90px" value="${(num(w.ang) ?? w.dir).toFixed(1)}" data-ch="wAng" data-i="${i}"><span class="sub">°</span>`)
+      : (r.shape !== 'rect' && !isLast) ? `<div class="seg"><button class="${w.turn === 'R' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="R">右轉↱</button><button class="${w.turn === 'L' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="L">左轉↰</button></div>` : '';
     const ops = w.openings.map(o => `<div class="op"><div class="row"><b style="font-size:14px">${{ door: '🚪 門', window: '🪟 窗', open: '⬜ 開口' }[o.type] || '🚪 門'}</b><span class="grow"></span><button class="btn sm danger" data-act="delO" data-i="${i}" data-id="${o.id}">刪除</button></div>
       <div class="row"><span class="lbl">距起點</span>${mbtn(o, 'pos', `第${i + 1}面牆 ${OPN(o.type)} 距牆起點`, rid, 'mini')}<span class="lbl">寬</span>${mbtn(o, 'w', `第${i + 1}面牆 ${OPN(o.type)} 寬度`, rid, 'mini')}</div>
       <div class="row"><span class="lbl">高</span>${mbtn(o, 'h', `第${i + 1}面牆 ${OPN(o.type)} 高度`, rid, 'mini')}${o.type === 'window' ? `<span class="lbl">台度</span>${mbtn(o, 'sill', `第${i + 1}面牆 窗 台度`, rid, 'mini')}` : ''}</div></div>`).join('');
@@ -612,16 +657,21 @@ function resizeImage(file, max = 1600) {
 // ---------- 手繪形狀 ----------
 // 方格座標（整數），x 向右、y 向下；每格約 0.5 m，只作草圖比例
 const GRID = 16, CELL_M = 0.5;
+// 手繪：方格座標（可為 0.5 格），x 向右、y 向下；每格約 0.5 m，只作比例
 function vDraw() {
-  const d = S.draw;
-  const need = d.link && d.closed && d.doorWall == null;
-  const hint = need ? '👉 點一下「門所在的牆」：新房間上和原房間相通的那面牆' : d.closed ? (d.link ? `門在第 ${d.doorWall + 1} 面牆（點其他牆可改）。按「套用」開始量測。` : `形狀完成：${d.pts.length} 面牆。按「套用」回到房間開始量測。`)
-    : d.pts.length === 0 ? '點第一個角（綠點＝起點）' : d.pts.length < 3 ? '依序點下一個角，線會自動校正成水平或垂直' : '繼續點角落；點回綠色起點、或按「封閉」完成';
-  return `<div class="card" style="padding:6px"><canvas id="dc" style="display:block;width:100%;border-radius:8px;background:#fff;touch-action:manipulation"></canvas></div>
-  <div class="card"><div class="sub">${hint}</div>
+  const d = S.draw; const need = d.link && d.closed && d.doorWall == null;
+  const hint = need ? '👉 點一下「門所在的牆」：新房間上和原房間相通的那面牆'
+    : d.addPt ? '點牆上要加端點的位置'
+    : d.closed ? (d.link ? `門在第 ${d.doorWall + 1} 面牆（點其他牆可改）。按「套用」開始量測。` : `形狀完成：${d.pts.length} 面牆。可拖動端點修正，長按端點刪除。按「套用」開始量測。`)
+    : d.pts.length === 0 ? '點第一個角（綠點＝起點）' : d.pts.length < 3 ? (d.mode === 'free' ? '依序點下一個角，可畫斜線（接近 45° 會自動吸附）' : '依序點下一個角，線會自動校正成水平或垂直') : '繼續點角落；點回綠色起點、或按「封閉」完成';
+  return `<div class="card" style="padding:6px"><canvas id="dc" style="display:block;width:100%;border-radius:8px;background:#fff;touch-action:none"></canvas></div>
+  <div class="card"><div class="row"><span class="lbl">畫法</span><div class="seg"><button class="${d.mode !== 'free' ? 'on' : ''}" data-act="dMode" data-v="ortho">直角</button><button class="${d.mode === 'free' ? 'on' : ''}" data-act="dMode" data-v="free">斜線</button></div>
+    ${d.closed ? `<button class="btn sm ${d.addPt ? 'pri' : ''}" data-act="dAddPt">＋加端點</button>` : ''}</div>
+  <div class="sub" style="margin-top:8px">${hint}</div>
   <div class="row" style="margin-top:10px"><button class="btn grow" data-act="dUndo">↶ 復原上一點</button><button class="btn grow" data-act="dClear">清除重畫</button>${!d.closed ? `<button class="btn grow" data-act="dClose">封閉</button>` : ''}</div>
   <div class="row"><button class="btn grow" data-act="dCancel">取消</button><button class="btn pri grow" data-act="dApply" ${d.closed && !need ? '' : 'disabled style="opacity:.4"'}>✓ 套用</button></div></div>`;
 }
+function sketchCS() { const cv = $('#dc'); return cv ? cv.clientWidth / GRID : 20; }
 function drawSketch() {
   const cv = $('#dc'); if (!cv) return; const d = S.draw;
   const W = cv.clientWidth, cs = W / GRID, rows = Math.floor(GRID * 1.1), H = cs * rows, dpr = window.devicePixelRatio || 1;
@@ -630,90 +680,126 @@ function drawSketch() {
   for (let i = 0; i <= GRID; i++) { g.beginPath(); g.moveTo(i * cs, 0); g.lineTo(i * cs, H); g.stroke(); }
   for (let j = 0; j <= rows; j++) { g.beginPath(); g.moveTo(0, j * cs); g.lineTo(W, j * cs); g.stroke(); }
   const P = p => [p[0] * cs, p[1] * cs]; const pts = d.pts;
-  if (pts.length) {
-    if (d.closed) { g.beginPath(); pts.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = '#e3ecf5'; g.fill(); }
-    g.strokeStyle = '#1f3a5f'; g.lineWidth = 4; g.beginPath(); pts.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); if (d.closed) g.closePath(); g.stroke(); g.lineWidth = 1;
-    g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (d.closed) { // 牆編號（外側）
-      const sg = sketchArea(pts) >= 0 ? 1 : -1;
-      pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; const dx = Math.sign(b[0] - a[0]), dy = Math.sign(b[1] - a[1]); const n = sg > 0 ? [dy, -dx] : [-dy, dx]; const m = P([(a[0] + b[0]) / 2 - n[0] * 0.6, (a[1] + b[1]) / 2 - n[1] * 0.6]); badge(g, m[0], m[1], i + 1, false); });
-      const a = P(pts[0]), b = P(pts[1]); const L = Math.hypot(b[0] - a[0], b[1] - a[1]); const e = [a[0] + (b[0] - a[0]) / L * Math.min(cs * 1.2, L * 0.4), a[1] + (b[1] - a[1]) / L * Math.min(cs * 1.2, L * 0.4)];
-      g.strokeStyle = '#2e8b57'; g.lineWidth = 3; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(e[0], e[1]); g.stroke(); g.lineWidth = 1;
-      if (d.doorWall != null) { const da = P(pts[d.doorWall]), db = P(pts[(d.doorWall + 1) % pts.length]); g.strokeStyle = '#b98a5e'; g.lineWidth = 8; g.beginPath(); g.moveTo(da[0], da[1]); g.lineTo(db[0], db[1]); g.stroke(); g.lineWidth = 1; label(g, (da[0] + db[0]) / 2, (da[1] + db[1]) / 2, '🚪 門在這面牆', '#8a5a2b'); }
-    }
-    pts.forEach((p, i) => { const q = P(p); g.fillStyle = i === 0 ? '#2e8b57' : '#1f3a5f'; g.beginPath(); g.arc(q[0], q[1], i === 0 ? 8 : 5, 0, 7); g.fill(); });
+  if (!pts.length) return;
+  if (d.closed) { g.beginPath(); pts.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = '#e3ecf5'; g.fill(); }
+  g.lineWidth = 4; const n = pts.length;
+  for (let i = 0; i < (d.closed ? n : n - 1); i++) { const a = P(pts[i]), b = P(pts[(i + 1) % n]); const sl = !axisSeg(pts[i], pts[(i + 1) % n]); g.strokeStyle = sl ? '#7b3fb5' : '#1f3a5f'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  g.lineWidth = 1; g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (d.closed) {
+    const sg = sketchArea(pts) >= 0 ? 1 : -1;
+    pts.forEach((a, i) => { const b = pts[(i + 1) % n]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; const nn = sg > 0 ? [u[1], -u[0]] : [-u[1], u[0]]; const m = P([(a[0] + b[0]) / 2 - nn[0] * 0.6, (a[1] + b[1]) / 2 - nn[1] * 0.6]); badge(g, m[0], m[1], i + 1, false); });
+    const a = P(pts[0]), b = P(pts[1]); const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const e = [a[0] + (b[0] - a[0]) / L * Math.min(cs * 1.2, L * 0.4), a[1] + (b[1] - a[1]) / L * Math.min(cs * 1.2, L * 0.4)];
+    g.strokeStyle = '#2e8b57'; g.lineWidth = 3; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(e[0], e[1]); g.stroke(); g.lineWidth = 1;
+    if (d.doorWall != null && d.doorWall < n) { const da = P(pts[d.doorWall]), db = P(pts[(d.doorWall + 1) % n]); g.strokeStyle = '#b98a5e'; g.lineWidth = 8; g.beginPath(); g.moveTo(da[0], da[1]); g.lineTo(db[0], db[1]); g.stroke(); g.lineWidth = 1; label(g, (da[0] + db[0]) / 2, (da[1] + db[1]) / 2, '🚪 門在這面牆', '#8a5a2b'); }
   }
+  pts.forEach((p, i) => { const q = P(p); const hot = S.sk && S.sk.i === i; g.fillStyle = hot ? '#e8772e' : i === 0 ? '#2e8b57' : '#1f3a5f'; g.beginPath(); g.arc(q[0], q[1], hot ? 10 : i === 0 ? 8 : 6, 0, 7); g.fill(); });
 }
 function sketchArea(pts) { let A = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; A += a[0] * b[1] - b[0] * a[1]; } return A / 2; }
-const dirOf = (a, b) => b[0] > a[0] ? 0 : b[1] > a[1] ? 1 : b[0] < a[0] ? 2 : 3; // 東南西北（y 向下）
-function sketchTap(gx, gy, rx, ry) {
+const axisSeg = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 || Math.abs(a[1] - b[1]) < 1e-6;
+const snapHalf = v => Math.round(v * 2) / 2;
+function sketchSnap(rx, ry, last, mode) {
+  let p = [snapHalf(rx), snapHalf(ry)];
+  if (!last) return p;
+  if (mode !== 'free') return Math.abs(p[0] - last[0]) >= Math.abs(p[1] - last[1]) ? [p[0], last[1]] : [last[0], p[1]];
+  const dx = rx - last[0], dy = ry - last[1]; const a = Math.atan2(dy, dx); const m = Math.round(a / (Math.PI / 4)) * (Math.PI / 4);
+  if (Math.abs(a - m) < 7 * Math.PI / 180) { const u = [Math.cos(m), Math.sin(m)]; let L = dx * u[0] + dy * u[1]; if (Math.abs(u[0]) > 1e-6 && Math.abs(u[1]) > 1e-6) L = Math.round(L / Math.SQRT2 * 2) / 2 * Math.SQRT2; else L = Math.round(L * 2) / 2; p = [last[0] + u[0] * L, last[1] + u[1] * L]; }
+  return p;
+}
+function sketchTap(rx, ry) {
   const d = S.draw; const pts = d.pts;
-  if (d.closed) { if (d.link) { let bi = -1, bd = 1e9; pts.forEach((a, i) => { const dd = segDist([rx, ry], a, pts[(i + 1) % pts.length]); if (dd < bd) { bd = dd; bi = i; } }); if (bd < 1.5) { d.doorWall = bi; render(); } } return; }
-  if (!pts.length) { pts.push([gx, gy]); return render(); }
-  const last = pts[pts.length - 1]; let p = Math.abs(gx - last[0]) >= Math.abs(gy - last[1]) ? [gx, last[1]] : [last[0], gy];
-  if (p[0] === last[0] && p[1] === last[1]) return;
-  // 點在起點附近 → 嘗試封閉
-  const f = pts[0]; if (pts.length >= 3 && Math.abs(gx - f[0]) <= 1 && Math.abs(gy - f[1]) <= 1) { return closeSketch(); }
+  if (d.closed) {
+    let bi = -1, bd = 1e9; pts.forEach((a, i) => { const dd = segDist([rx, ry], a, pts[(i + 1) % pts.length]); if (dd < bd) { bd = dd; bi = i; } });
+    if (d.addPt) { if (bd < 1) { const a = pts[bi], b = pts[(bi + 1) % pts.length]; const dx = b[0] - a[0], dy = b[1] - a[1]; const L2 = dx * dx + dy * dy || 1; const t = Math.max(0.1, Math.min(0.9, ((rx - a[0]) * dx + (ry - a[1]) * dy) / L2)); pts.splice(bi + 1, 0, [a[0] + dx * t, a[1] + dy * t]); d.addPt = false; if (d.doorWall != null && d.doorWall > bi) d.doorWall++; render(); toast('已加端點，拖動它來改形狀'); } return; }
+    if (d.link && bd < 1.5) { d.doorWall = bi; render(); }
+    return;
+  }
+  const last = pts[pts.length - 1]; const f = pts[0];
+  if (pts.length >= 3 && Math.hypot(rx - f[0], ry - f[1]) <= 0.8) return closeSketch();
+  const p = sketchSnap(rx, ry, last, d.mode);
+  if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.25) return;
   if (pts.length >= 2) {
-    const prev = pts[pts.length - 2], d0 = dirOf(prev, last), d1 = dirOf(last, p);
-    if (d0 === d1) { pts[pts.length - 1] = p; return render(); } // 同方向延長
-    if ((d0 + 2) % 4 === d1) return toast('不能往回畫，請點其他方向');
+    const prev = pts[pts.length - 2]; const u0 = [last[0] - prev[0], last[1] - prev[1]], u1 = [p[0] - last[0], p[1] - last[1]];
+    const cr = u0[0] * u1[1] - u0[1] * u1[0], dt = u0[0] * u1[0] + u0[1] * u1[1];
+    if (Math.abs(cr) < 1e-6 && dt > 0) { pts[pts.length - 1] = p; return render(); }
+    if (Math.abs(cr) < 1e-6 && dt < 0) return toast('不能往回畫，請點其他方向');
   }
   pts.push(p); render();
+}
+function cleanPts(pts) {
+  pts = pts.map(p => p.slice()); let changed = true;
+  while (changed && pts.length > 3) { changed = false;
+    for (let i = 0; i < pts.length; i++) { const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length];
+      const same = Math.hypot(b[0] - c[0], b[1] - c[1]) < 1e-6; const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); const dt = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]);
+      if (same || (Math.abs(cr) < 1e-6 && dt > 0)) { pts.splice(i, 1); changed = true; break; } } }
+  return pts;
 }
 function closeSketch() {
   const d = S.draw; let pts = d.pts.slice(); if (pts.length < 3) return toast('至少要點 3 個角');
   const f = pts[0], last = pts[pts.length - 1];
-  if (last[0] !== f[0] && last[1] !== f[1]) { // 補一個轉角，讓最後一段垂直於前一段
-    const prev = pts[pts.length - 2]; const horiz = prev[1] === last[1];
-    pts.push(horiz ? [last[0], f[1]] : [f[0], last[1]]);
-  }
-  // 去掉共線點與重複點
-  let changed = true;
-  while (changed && pts.length > 3) {
-    changed = false;
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length];
-      const same = b[0] === c[0] && b[1] === c[1]; const col = (a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]);
-      if (same || col) { pts.splice(i, 1); changed = true; break; }
-    }
-  }
-  if (pts.length < 4 || pts.length % 2) return toast('形狀無法封閉成直角房間，請檢查後重畫', 3000);
-  // 統一成順時針（畫面上），起點維持使用者點的第一點（若被刪掉則用新的第一點）
+  if (d.mode !== 'free' && Math.abs(last[0] - f[0]) > 1e-6 && Math.abs(last[1] - f[1]) > 1e-6) { const prev = pts[pts.length - 2]; const horiz = Math.abs(prev[1] - last[1]) < 1e-6; pts.push(horiz ? [last[0], f[1]] : [f[0], last[1]]); }
+  pts = cleanPts(pts);
+  if (pts.length < 3 || Math.abs(sketchArea(pts)) < 0.5) return toast('形狀無法封閉成房間，請檢查後重畫', 3000);
   if (sketchArea(pts) < 0) pts = [pts[0], ...pts.slice(1).reverse()];
   d.pts = pts; d.closed = true; render();
 }
+// 端點拖曳／長按刪除
+let skPress = null;
+document.addEventListener('pointerdown', e => {
+  if (e.target.id !== 'dc') return; const d = S.draw; const rc = e.target.getBoundingClientRect(); const cs = rc.width / GRID; const p = [(e.clientX - rc.left) / cs, (e.clientY - rc.top) / cs];
+  let bi = -1, bd = 0.75; d.pts.forEach((q, i) => { const dd = Math.hypot(q[0] - p[0], q[1] - p[1]); if (dd < bd) { bd = dd; bi = i; } });
+  if (bi < 0) { skPress = null; return; }
+  e.target.setPointerCapture(e.pointerId); const n = d.pts.length; const prev = d.pts[(bi - 1 + n) % n], next = d.pts[(bi + 1) % n], cur = d.pts[bi];
+  S.sk = { i: bi, moved: false, c0: [e.clientX, e.clientY], orig: d.pts.map(q => q.slice()), ph: Math.abs(prev[1] - cur[1]) < 1e-6 ? 'h' : Math.abs(prev[0] - cur[0]) < 1e-6 ? 'v' : null, nh: Math.abs(next[1] - cur[1]) < 1e-6 ? 'h' : Math.abs(next[0] - cur[0]) < 1e-6 ? 'v' : null };
+  skPress = setTimeout(() => { if (!S.sk || S.sk.moved) return; const i = S.sk.i; S.sk = null; S.draw.suppress = true; if (d.closed && d.pts.length <= 3) return toast('至少要 3 個角'); d.pts.splice(i, 1); if (d.doorWall != null) d.doorWall = null; if (navigator.vibrate) navigator.vibrate(40); render(); toast('已刪除端點'); }, 650);
+  drawSketch();
+});
+document.addEventListener('pointermove', e => {
+  if (!S.sk || S.view.name !== 'draw') return; const sk = S.sk; if (!sk.moved && Math.hypot(e.clientX - sk.c0[0], e.clientY - sk.c0[1]) < 5) return;
+  sk.moved = true; clearTimeout(skPress); const d = S.draw; const rc = $('#dc').getBoundingClientRect(); const cs = rc.width / GRID;
+  const n = d.pts.length; const pts = sk.orig.map(q => q.slice()); const p = [snapHalf((e.clientX - rc.left) / cs), snapHalf((e.clientY - rc.top) / cs)];
+  pts[sk.i] = p;
+  if (d.mode !== 'free') { const pi = (sk.i - 1 + n) % n, ni = (sk.i + 1) % n; if (d.closed || sk.i > 0) { if (sk.ph === 'h') pts[pi][1] = p[1]; else if (sk.ph === 'v') pts[pi][0] = p[0]; } if (d.closed || sk.i < n - 1) { if (sk.nh === 'h') pts[ni][1] = p[1]; else if (sk.nh === 'v') pts[ni][0] = p[0]; } }
+  d.pts = pts; drawSketch();
+});
+const skEnd = e => { if (!S.sk) return; clearTimeout(skPress); const moved = S.sk.moved; S.sk = null; if (moved) { S.draw.suppress = true; const d = S.draw; if (d.closed && sketchArea(d.pts) < 0) { d.pts = [d.pts[0], ...d.pts.slice(1).reverse()]; d.doorWall = null; } render(); } else drawSketch(); };
+document.addEventListener('pointerup', skEnd); document.addEventListener('pointercancel', skEnd);
 document.addEventListener('click', e => {
-  if (e.target.id !== 'dc') return; const r = e.target.getBoundingClientRect(); const cs = r.width / GRID;
-  const gx = Math.max(0, Math.min(GRID, Math.round((e.clientX - r.left) / cs))), gy = Math.max(0, Math.min(Math.floor(GRID * 1.1), Math.round((e.clientY - r.top) / cs)));
-  sketchTap(gx, gy, (e.clientX - r.left) / cs, (e.clientY - r.top) / cs);
+  if (e.target.id !== 'dc') return; if (S.draw.suppress) { S.draw.suppress = false; return; }
+  const r = e.target.getBoundingClientRect(); const cs = r.width / GRID;
+  sketchTap(Math.max(0, Math.min(GRID, (e.clientX - r.left) / cs)), Math.max(0, Math.min(Math.floor(GRID * 1.1), (e.clientY - r.top) / cs)));
 });
 Object.assign(ACT_EXTRA = {}, {
-  dUndo() { const d = S.draw; if (d.closed) { d.closed = false; d.doorWall = null; } else d.pts.pop(); render(); },
-  dClear() { S.draw = { pts: [], closed: false, link: S.draw.link, doorWall: null }; render(); },
+  dMode(el) { S.draw.mode = el.dataset.v; render(); },
+  dAddPt() { S.draw.addPt = !S.draw.addPt; render(); },
+  dUndo() { const d = S.draw; if (d.closed) { d.closed = false; d.doorWall = null; d.addPt = false; } else d.pts.pop(); render(); },
+  dClear() { const d = S.draw; S.draw = { pts: [], closed: false, mode: d.mode, link: d.link, doorWall: null }; render(); },
   dClose: () => closeSketch(),
   dCancel() { const d = S.draw; if (d.link && d.link.isNew) { const fr = findRoom(d.link.rid); if (fr) { fr.f.rooms = fr.f.rooms.filter(x => x !== fr.r); save(); } } history.back(); },
   dApply() {
-    const d = S.draw; if (!d.closed) return; const { r } = findRoom(S.view.roomId); const pts = d.pts, n = pts.length;
+    const d = S.draw; if (!d.closed) return; const { r } = findRoom(S.view.roomId);
+    let pts = cleanPts(d.pts); if (pts.length < 3) return toast('至少要 3 個角'); if (sketchArea(pts) < 0) pts = [pts[0], ...pts.slice(1).reverse()];
+    const n = pts.length; const keep = r.shape === 'draw' && r.walls.length === n;
     const has = r.walls.some(w => num(w.len) !== null || w.openings.length);
-    if (has && !confirm('套用新形狀會清除目前的牆面尺寸與門窗，確定？')) return;
-    const dirs = pts.map((a, i) => dirOf(a, pts[(i + 1) % n]));
-    r.shape = 'draw'; r.startDir = dirs[0]; r.sketch = pts.map(p => p.slice());
-    r.walls = pts.map((a, i) => { const b = pts[(i + 1) % n]; const t = (dirs[(i + 1) % n] - dirs[i] + 4) % 4; return { id: uid(), len: null, turn: t === 3 ? 'L' : 'R', sketch: Math.hypot(b[0] - a[0], b[1] - a[1]) * CELL_M, openings: [] }; });
+    if (has && !keep && !confirm('牆的數量改變了，套用會清除目前的牆面尺寸與門窗，確定？')) return;
+    const dirs = pts.map((a, i) => { const b = pts[(i + 1) % n]; return Math.round(((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) + 360) % 360 * 100) / 100 % 360; });
+    const turnOf = i => { const dd = ((dirs[(i + 1) % n] - dirs[i] + 540) % 360) - 180; return dd < 0 ? 'L' : 'R'; };
+    const lenOf = i => { const a = pts[i], b = pts[(i + 1) % n]; return Math.hypot(b[0] - a[0], b[1] - a[1]) * CELL_M; };
+    if (keep) r.walls.forEach((w, i) => { w.dir = dirs[i]; w.turn = turnOf(i); w.sketch = lenOf(i); if (isAxis(w.dir)) delete w.ang; });
+    else r.walls = pts.map((_, i) => ({ id: uid(), len: null, turn: turnOf(i), dir: dirs[i], sketch: lenOf(i), openings: [] }));
+    r.shape = 'draw'; r.startDir = 0; r.sketch = pts.map(p => p.slice());
     r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, n - 1));
     if (d.link) {
       const src = findRoom(d.link.srcRoom); let oA = null; src && src.r.walls.forEach(w => w.openings.forEach(o => { if (o.id === d.link.srcOp) oA = o; }));
       if (!oA) { save(); toast('找不到原本的門，已套用形狀'); return history.back(); }
-      const dw = d.doorWall; const nb = { id: uid(), type: oA.type, pos: null, w: oA.w, h: oA.h, sill: oA.type === 'window' ? oA.sill : 0, link: oA.id }; oA.link = nb.id; r.walls[dw].openings.push(nb);
+      const dw = Math.min(d.doorWall, n - 1); const nb = { id: uid(), type: oA.type, pos: null, w: oA.w, h: oA.h, sill: oA.type === 'window' ? oA.sill : 0, link: oA.id }; oA.link = nb.id; r.walls[dw].openings.push(nb);
       r.anchor = { room: src.r.id, op: oA.id, my: nb.id }; delete r.lay; d.link.isNew = false; save();
       S.view = { name: 'room', id: r.id }; history.replaceState({ v: S.view }, ''); S.selWall = dw; render(); window.scrollTo(0, 0);
       setQueue([...roomSeq(r), reg(nb, 'pos', `第${dw + 1}面牆 ${OPN(nb.type)} 距牆起點`, r.id)], true);
       toast('門的寬高已沿用原房間，最後量門在這面牆上的位置', 3500); return;
     }
-    save(); toast(`已套用 ${n} 面牆，可以開始量測`); history.back();
+    save(); toast(keep ? '已更新形狀，原有尺寸保留' : `已套用 ${n} 面牆，可以開始量測`); history.back();
   },
 });
-
 
 // =========================================================
 //  點牆加門窗（房間檢視）
@@ -770,14 +856,16 @@ function openingMenu(r, i, o) {
 //  幾何：規整化直角多邊形、樓層配置、牆體合併
 // =========================================================
 const WT = () => num(S.settings.wallT) ?? 0.15;
-function regPoly(room) {
+function lineX(l1, l2) { const det = l1.d[0] * l2.d[1] - l1.d[1] * l2.d[0]; if (Math.abs(det) < 1e-9) return null; const t = ((l2.p[0] - l1.p[0]) * l2.d[1] - (l2.p[1] - l1.p[1]) * l2.d[0]) / det; return [l1.p[0] + l1.d[0] * t, l1.p[1] + l1.d[1] * t]; }
+function regPoly(room) { // 規整化：接近水平/垂直的邊拉正，斜邊保留；頂點取相鄰兩線交點（自動消化閉合誤差）
   const c = calcRoom(room, { placeholder: true }); const n = room.walls.length; const L = [];
-  for (let i = 0; i < n; i++) { const a = c.pts[i], b = c.pts[i + 1]; const v = Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1]); L.push({ v, k: v ? (a[0] + b[0]) / 2 : (a[1] + b[1]) / 2 }); }
-  const P = [];
-  for (let i = 0; i < n; i++) { const e1 = L[(i - 1 + n) % n], e2 = L[i]; if (e1.v !== e2.v) P.push(e1.v ? [e1.k, e2.k] : [e2.k, e1.k]); else P.push(c.pts[i].slice()); }
+  for (let i = 0; i < n; i++) { const a = c.pts[i], b = c.pts[i + 1]; const dx = b[0] - a[0], dy = b[1] - a[1]; const len = Math.hypot(dx, dy) || 1; const ang = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI) % 90;
+    if (ang < 0.5 || ang > 89.5) { if (Math.abs(dx) < Math.abs(dy)) L.push({ p: [(a[0] + b[0]) / 2, a[1]], d: [0, Math.sign(dy) || 1] }); else L.push({ p: [a[0], (a[1] + b[1]) / 2], d: [Math.sign(dx) || 1, 0] }); }
+    else L.push({ p: a, d: [dx / len, dy / len] }); }
+  const P = []; for (let i = 0; i < n; i++) { const q = lineX(L[(i - 1 + n) % n], L[i]); P.push(q || c.pts[i].slice()); }
   return { P, c };
 }
-const rotP = (p, k) => { let [x, y] = p; for (let i = 0; i < ((k % 4) + 4) % 4; i++) [x, y] = [-y, x]; return [x, y]; };
+const rotP = (p, k) => { const kk = ((k % 4) + 4) % 4; if (Math.abs(kk - Math.round(kk)) < 1e-9) { let [x, y] = p; for (let i = 0; i < Math.round(kk) % 4; i++) [x, y] = [-y, x]; return [x, y]; } const a = kk * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; };
 function lay(r) { return r.lay || (r.lay = { x: 0, y: 0, rot: 0 }); }
 function polyArea(P) { let A = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; A += a[0] * b[1] - b[0] * a[1]; } return A / 2; }
 function roomGeo(r, L0) {
@@ -789,50 +877,50 @@ function roomGeo(r, L0) {
   const fx = r.type === 'toilet' ? r.fixtures.map(f => { const e = E[Math.min(f.wall, n - 1)]; const [fw, fd, fh] = FIX[f.type] || FIX['其他']; const pos = num(f.pos) ?? e.L / 2; const inn = [-e.n[0], -e.n[1]]; const b0 = [e.a[0] + e.u[0] * (pos - fw / 2), e.a[1] + e.u[1] * (pos - fw / 2)], b1 = [b0[0] + e.u[0] * fw, b0[1] + e.u[1] * fw]; return { f, h: fh, B: [b0, b1, [b1[0] + inn[0] * fd, b1[1] + inn[1] * fd], [b0[0] + inn[0] * fd, b0[1] + inn[1] * fd]] }; }) : [];
   return { r, P, E, ops, fx, c, H: num(r.height) ?? 2.4, area: Math.abs(polyArea(P)) };
 }
-function offsetPoly(G, T) { // 每條邊沿外法線平移 T，再求相鄰兩線交點
-  const n = G.E.length; const L = G.E.map(e => e.v ? { v: true, k: e.a[0] + e.n[0] * T } : { v: false, k: e.a[1] + e.n[1] * T });
-  return L.map((e2, i) => { const e1 = L[(i - 1 + n) % n]; return e1.v !== e2.v ? (e1.v ? [e1.k, e2.k] : [e2.k, e1.k]) : G.P[i].slice(); });
+function offsetPoly(G, T) { // 每條邊沿外法線平移 T，再求相鄰兩線交點（斜角過尖時改用截角）
+  const n = G.E.length; const L = G.E.map(e => ({ p: [e.a[0] + e.n[0] * T, e.a[1] + e.n[1] * T], d: e.u })); const out = [];
+  for (let i = 0; i < n; i++) { const q = lineX(L[(i - 1 + n) % n], L[i]); const P = G.P[i];
+    if (q && Math.hypot(q[0] - P[0], q[1] - P[1]) < T * 3) out.push(q);
+    else { const e0 = G.E[(i - 1 + n) % n], e1 = G.E[i]; out.push([P[0] + e0.n[0] * T, P[1] + e0.n[1] * T], [P[0] + e1.n[0] * T, P[1] + e1.n[1] * T]); } }
+  return out;
 }
-function opRect(op, T) { const { p1, p2, e } = op; const q1 = [p1[0] + e.n[0] * T, p1[1] + e.n[1] * T], q2 = [p2[0] + e.n[0] * T, p2[1] + e.n[1] * T]; const xs = [p1[0], p2[0], q1[0], q2[0]], ys = [p1[1], p2[1], q1[1], q2[1]]; return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
-// 用座標壓縮網格求「牆體」＝ 外擴範圍 − 各房間 − 門窗開口；共用牆自然只剩一道
-function massGrid(Gs, T, cutOps = true) {
-  const r4 = v => Math.round(v * 1e4) / 1e4; const offs = Gs.map(G => offsetPoly(G, T)), rooms = Gs.map(G => G.P);
-  const holes = cutOps ? Gs.flatMap(G => G.ops.map(op => opRect(op, T))) : [];
-  const xs = new Set(), ys = new Set(); [...offs, ...rooms].forEach(P => P.forEach(p => { xs.add(r4(p[0])); ys.add(r4(p[1])); })); holes.forEach(h => { xs.add(r4(h[0])); xs.add(r4(h[2])); ys.add(r4(h[1])); ys.add(r4(h[3])); });
-  const X = [...xs].sort((a, b) => a - b), Y = [...ys].sort((a, b) => a - b); const nx = X.length - 1, ny = Y.length - 1;
-  const bb = P => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; P.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); return [x0, y0, x1, y1]; };
-  const ob = offs.map(bb), rb = rooms.map(bb); const inB = (b, x, y) => x > b[0] && x < b[2] && y > b[1] && y < b[3];
-  const F = new Uint8Array(Math.max(0, nx * ny));
-  for (let i = 0; i < nx; i++) { const cx = (X[i] + X[i + 1]) / 2; for (let j = 0; j < ny; j++) { const cy = (Y[j] + Y[j + 1]) / 2;
-    let ok = false; for (let k = 0; k < offs.length; k++) if (inB(ob[k], cx, cy) && pip(cx, cy, offs[k])) { ok = true; break; } if (!ok) continue;
-    for (let k = 0; k < rooms.length; k++) if (inB(rb[k], cx, cy) && pip(cx, cy, rooms[k])) { ok = false; break; } if (!ok) continue;
-    for (const h of holes) if (cx > h[0] && cx < h[2] && cy > h[1] && cy < h[3]) { ok = false; break; } if (ok) F[i * ny + j] = 1; } }
-  const f = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && F[i * ny + j] === 1;
-  const V = new Map(), Hh = new Map(); const push = (m, k, a, b) => { if (!m.has(k)) m.set(k, []); m.get(k).push([a, b]); };
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { if (!f(i, j)) continue;
-    if (!f(i - 1, j)) push(V, X[i], Y[j], Y[j + 1]); if (!f(i + 1, j)) push(V, X[i + 1], Y[j], Y[j + 1]);
-    if (!f(i, j - 1)) push(Hh, Y[j], X[i], X[i + 1]); if (!f(i, j + 1)) push(Hh, Y[j + 1], X[i], X[i + 1]); }
-  const merge = (m, vert) => { const out = []; m.forEach((segs, k) => { segs.sort((a, b) => a[0] - b[0]); let cur = null; segs.forEach(s => { if (cur && Math.abs(s[0] - cur[1]) < 1e-6) cur[1] = Math.max(cur[1], s[1]); else { if (cur) out.push(cur); cur = [s[0], s[1], k]; } }); if (cur) out.push(cur); }); return out.map(([a, b, k]) => vert ? [k, a, k, b] : [a, k, b, k]); };
-  return { X, Y, nx, ny, F, f, edges: [...merge(V, true), ...merge(Hh, false)] };
+function opQuad(op, T, ext = 0.002) { const { p1, p2, e } = op; const a = -ext, b = T + ext; return [[p1[0] + e.n[0] * a, p1[1] + e.n[1] * a], [p2[0] + e.n[0] * a, p2[1] + e.n[1] * a], [p2[0] + e.n[0] * b, p2[1] + e.n[1] * b], [p1[0] + e.n[0] * b, p1[1] + e.n[1] * b]]; }
+// 牆體＝所有房間外擴範圍的聯集 − 各房間 − 門窗開口（多邊形布林運算，支援斜牆；共用牆只剩一道）
+function massPoly(Gs, T) {
+  const PC = window.polygonClipping; const ring = P => { const r = P.map(p => [p[0], p[1]]); r.push(r[0].slice()); return r; };
+  if (!PC || !Gs.length) return { polys: [], edges: [] };
+  let polys;
+  try {
+    const offs = Gs.map(G => [ring(offsetPoly(G, T))]);
+    const outer = PC.union(...offs);
+    const cuts = [...Gs.map(G => [ring(G.P)]), ...Gs.flatMap(G => G.ops.map(op => [ring(opQuad(op, T))]))];
+    polys = PC.difference(outer, ...cuts);
+  } catch (err) { console.warn(err); polys = []; }
+  const simp = r => { let pts = r.slice(0, -1); let ch = true; while (ch && pts.length > 3) { ch = false; for (let i = 0; i < pts.length; i++) { const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length]; const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(cr) < 1e-7 || Math.hypot(b[0] - c[0], b[1] - c[1]) < 1e-6) { pts.splice(i, 1); ch = true; break; } } } return pts; };
+  polys = polys.map(pg => pg.map(simp).filter(r => r.length >= 3)).filter(pg => pg.length);
+  const edges = []; polys.forEach(pg => pg.forEach(r => r.forEach((a, i) => { const b = r[(i + 1) % r.length]; edges.push([a[0], a[1], b[0], b[1]]); })));
+  return { polys, edges };
 }
+const pipHoles = (x, y, pg) => pip(x, y, pg[0]) && !pg.slice(1).some(h => pip(x, y, h));
 function ensureLayout(f) {
   const placed = f.rooms.filter(r => r.lay); let x = 0;
   if (placed.length) { const Gs = placed.map(r => roomGeo(r)); x = Math.max(...Gs.flatMap(G => G.P.map(p => p[0]))) + 1.5; }
   f.rooms.filter(r => !r.lay).forEach(r => { r.lay = { x: 0, y: 0, rot: 0 }; const G = roomGeo(r); const mx = Math.min(...G.P.map(p => p[0])), my = Math.min(...G.P.map(p => p[1])); r.lay.x = x - mx; r.lay.y = -my; x += Math.max(...G.P.map(p => p[0])) - mx + 1.5; });
   applyAnchors(f);
 }
-// 吸附：反向平行的牆距離接近牆厚時，對齊到剛好一道牆厚；並對齊牆端
-function snapLay(r, others, L, T) {
-  const G = roomGeo(r, L); const Os = others.map(o => roomGeo(o)); let bx = null, by = null; const tol = 0.35;
+function snapLay(r, others, L, T) { // 吸附：反向平行的牆距離接近牆厚時對齊成一道牆；再對齊牆端
+  const G = roomGeo(r, L); const Os = others.map(o => roomGeo(o)); const cands = []; const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
   for (const e of G.E) for (const O of Os) for (const f of O.E) {
-    if (e.n[0] * f.n[0] + e.n[1] * f.n[1] > -0.99) continue;
-    if (e.v) { const ov = Math.min(Math.max(e.a[1], e.b[1]), Math.max(f.a[1], f.b[1])) - Math.max(Math.min(e.a[1], e.b[1]), Math.min(f.a[1], f.b[1])); if (ov < 0.05) continue; const d = (f.a[0] - e.a[0]) * e.n[0] - T; if (Math.abs(d) < tol && (bx === null || Math.abs(d) < Math.abs(bx.d))) bx = { d: d * e.n[0], e, f }; }
-    else { const ov = Math.min(Math.max(e.a[0], e.b[0]), Math.max(f.a[0], f.b[0])) - Math.max(Math.min(e.a[0], e.b[0]), Math.min(f.a[0], f.b[0])); if (ov < 0.05) continue; const d = (f.a[1] - e.a[1]) * e.n[1] - T; if (Math.abs(d) < tol && (by === null || Math.abs(d) < Math.abs(by.d))) by = { d: d * e.n[1], e, f }; }
+    if (dot(e.n, f.n) > -0.995) continue;
+    const pr = q => (q[0] - e.a[0]) * e.u[0] + (q[1] - e.a[1]) * e.u[1]; const s0 = pr(f.a), s1 = pr(f.b);
+    const ov = Math.min(e.L, Math.max(s0, s1)) - Math.max(0, Math.min(s0, s1)); if (ov < 0.05) continue;
+    const d = (f.a[0] - e.a[0]) * e.n[0] + (f.a[1] - e.a[1]) * e.n[1] - T; if (Math.abs(d) < 0.35) cands.push({ d, e, f });
   }
-  const out = { ...L }; if (bx) out.x += bx.d; if (by) out.y += by.d;
-  const endAlign = (m, ax) => { let best = null; for (const p of [m.e.a, m.e.b]) for (const q of [m.f.a, m.f.b]) { const d = q[ax] - p[ax]; if (Math.abs(d) < 0.15 && (best === null || Math.abs(d) < Math.abs(best))) best = d; } return best; };
-  if (bx && !by) { const d = endAlign(bx, 1); if (d !== null) out.y += d; }
-  if (by && !bx) { const d = endAlign(by, 0); if (d !== null) out.x += d; }
+  cands.sort((a, b) => Math.abs(a.d) - Math.abs(b.d)); const out = { ...L }; const c1 = cands[0]; if (!c1) return out;
+  out.x += c1.e.n[0] * c1.d; out.y += c1.e.n[1] * c1.d;
+  const c2 = cands.find(c => Math.abs(dot(c.e.n, c1.e.n)) < 0.5);
+  if (c2) { const k = c2.d - c1.d * dot(c1.e.n, c2.e.n); out.x += c2.e.n[0] * k; out.y += c2.e.n[1] * k; }
+  else { let best = null; for (const p of [c1.e.a, c1.e.b]) for (const q of [c1.f.a, c1.f.b]) { const dd = (q[0] - p[0]) * c1.e.u[0] + (q[1] - p[1]) * c1.e.u[1]; if (Math.abs(dd) < 0.15 && (best === null || Math.abs(dd) < Math.abs(best))) best = dd; } if (best !== null) { out.x += c1.e.u[0] * best; out.y += c1.e.u[1] * best; } }
   return out;
 }
 
@@ -851,7 +939,7 @@ function vFloor(p, f) {
 }
 function curFloor() { const p = findProject(S.view.pid); return p && { p, f: p.floors.find(x => x.id === S.view.fid) }; }
 function fitFloor(f) {
-  const cv = $('#fc'); if (!cv) return; const T = WT(); const pts = f.rooms.flatMap(r => offsetPoly(roomGeo(r), T)); if (!pts.length) { S.fv = { s: 40, ox: 20, oy: 20 }; return; }
+  const cv = $('#fc'); if (!cv) return; ensureLayout(f); const T = WT(); const pts = f.rooms.flatMap(r => offsetPoly(roomGeo(r), T)); if (!pts.length) { S.fv = { s: 40, ox: 20, oy: 20 }; return; }
   const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
   const W = cv.clientWidth, H = cv.clientHeight, pad = 30; const s = Math.min((W - pad * 2) / Math.max(x1 - x0, 1), (H - pad * 2) / Math.max(y1 - y0, 1));
   S.fv = { s, ox: (W - (x1 - x0) * s) / 2 - x0 * s, oy: (H - (y1 - y0) * s) / 2 - y0 * s };
@@ -866,7 +954,7 @@ function drawFloor(fast) {
   if (s > 8) { for (let x = gx0; x <= gx1; x++) { g.beginPath(); g.moveTo(ox + x * s, 0); g.lineTo(ox + x * s, H); g.stroke(); } for (let y = gy0; y <= gy1; y++) { g.beginPath(); g.moveTo(0, oy + y * s); g.lineTo(W, oy + y * s); g.stroke(); } }
   Gs.forEach(G => { g.beginPath(); G.P.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = G.r.type === 'toilet' ? '#dde9f2' : '#efe9de'; g.fill(); });
   if (fast) Gs.forEach(G => { const O = offsetPoly(G, T); g.beginPath(); O.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.strokeStyle = '#555'; g.stroke(); });
-  else { const M = massGrid(Gs, T); g.fillStyle = '#5b6068'; for (let i = 0; i < M.nx; i++) for (let j = 0; j < M.ny; j++) if (M.F[i * M.ny + j]) { const a = P([M.X[i], M.Y[j]]), b = P([M.X[i + 1], M.Y[j + 1]]); g.fillRect(a[0], a[1], b[0] - a[0] + 0.5, b[1] - a[1] + 0.5); } }
+  else { const M = massPoly(Gs, T); g.fillStyle = '#5b6068'; g.beginPath(); M.polys.forEach(pg => pg.forEach(rg => rg.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }) || g.closePath())); g.fill('evenodd'); }
   Gs.forEach(G => {
     G.ops.forEach(op => { const a = P(op.p1), b = P(op.p2); if (op.o.link && op.o.link < op.o.id && op.o.type !== 'window') return; if (op.o.type === 'door') { const hinge = a, rr = op.w * s; const inn = [-op.e.n[0], -op.e.n[1]]; const leaf = [hinge[0] + inn[0] * rr, hinge[1] + inn[1] * rr]; g.strokeStyle = '#8a5a2b'; g.lineWidth = 2; g.beginPath(); g.moveTo(hinge[0], hinge[1]); g.lineTo(leaf[0], leaf[1]); g.stroke(); g.lineWidth = 1; const a1 = Math.atan2(op.e.u[1], op.e.u[0]), a2 = Math.atan2(inn[1], inn[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; g.beginPath(); g.arc(hinge[0], hinge[1], rr, a1, a2, d < 0); g.stroke(); }
       else if (op.o.type === 'open') { const t = T * s; g.strokeStyle = '#9aa0a6'; g.setLineDash([4, 3]); for (const k of [0, 1]) { g.beginPath(); g.moveTo(a[0] + op.e.n[0] * t * k, a[1] + op.e.n[1] * t * k); g.lineTo(b[0] + op.e.n[0] * t * k, b[1] + op.e.n[1] * t * k); g.stroke(); } g.setLineDash([]); }
@@ -913,11 +1001,13 @@ const fEnd = e => { if (!fptr.has(e.pointerId)) return; fptr.delete(e.pointerId)
 document.addEventListener('pointerup', fEnd); document.addEventListener('pointercancel', fEnd);
 document.addEventListener('wheel', e => { if (e.target.id !== 'fc') return; e.preventDefault(); const w = fWorld(e.clientX, e.clientY); const k = e.deltaY < 0 ? 1.1 : 0.9; S.fv.s *= k; const rc = $('#fc').getBoundingClientRect(); S.fv.ox = e.clientX - rc.left - w[0] * S.fv.s; S.fv.oy = e.clientY - rc.top - w[1] * S.fv.s; drawFloor(false); }, { passive: false });
 function alignOpenings(f, rA, oA, rB, oB) {
-  const T = WT(); const GA = roomGeo(rA); const opA = GA.ops.find(x => x.o === oA); const cA = [(opA.p1[0] + opA.p2[0]) / 2, (opA.p1[1] + opA.p2[1]) / 2]; const nA = opA.e.n;
-  for (let k = 0; k < 4; k++) { const L = { x: 0, y: 0, rot: k }; const GB = roomGeo(rB, L); const opB = GB.ops.find(x => x.o === oB); const nB = opB.e.n;
-    if (nA[0] * nB[0] + nA[1] * nB[1] < -0.99) { const cB = [(opB.p1[0] + opB.p2[0]) / 2, (opB.p1[1] + opB.p2[1]) / 2]; rB.lay = { x: cA[0] + nA[0] * T - cB[0], y: cA[1] + nA[1] * T - cB[1], rot: k }; oA.link = oB.id; oB.link = oA.id; return true; } }
-  return false;
+  const T = WT(); const GA = roomGeo(rA); const opA = GA.ops.find(x => x.o === oA); if (!opA) return false; const cA = [(opA.p1[0] + opA.p2[0]) / 2, (opA.p1[1] + opA.p2[1]) / 2]; const nA = opA.e.n;
+  const G0 = roomGeo(rB, { x: 0, y: 0, rot: 0 }); const op0 = G0.ops.find(x => x.o === oB); if (!op0) return false;
+  let k = (Math.atan2(-nA[1], -nA[0]) - Math.atan2(op0.e.n[1], op0.e.n[0])) / (Math.PI / 2); k = ((k % 4) + 4) % 4; if (Math.abs(k - Math.round(k)) < 1e-4) k = Math.round(k) % 4;
+  const GB = roomGeo(rB, { x: 0, y: 0, rot: k }); const opB = GB.ops.find(x => x.o === oB); const cB = [(opB.p1[0] + opB.p2[0]) / 2, (opB.p1[1] + opB.p2[1]) / 2];
+  rB.lay = { x: cA[0] + nA[0] * T - cB[0], y: cA[1] + nA[1] * T - cB[1], rot: k }; oA.link = oB.id; oB.link = oA.id; return true;
 }
+
 Object.assign(ACT_EXTRA, {
   openFloor(el) { const pid = S.view.id; S.fsel = null; S.fv = null; const p = findProject(pid); const f = p.floors.find(x => x.id === el.dataset.id); if (!f.rooms.length) return toast('這個樓層還沒有房間'); ensureLayout(f); save(); go({ name: 'floor', pid, fid: f.id }); },
   fRot() { const { f } = curFloor(); const r = f.rooms.find(x => x.id === S.fsel); if (!r) return toast('先點一下要旋轉的房間'); if (f.locked) return toast('已鎖定，請先解鎖'); if (r.anchor) { delete r.anchor; toast('已改為手動擺放'); } const G = roomGeo(r); const c = labelPt(G); const L = lay(r); const cl = rotP([c[0] - L.x, c[1] - L.y], -L.rot); L.rot = (L.rot + 1) % 4; const cn = rotP(cl, L.rot); L.x = c[0] - cn[0]; L.y = c[1] - cn[1]; save(); drawFloor(false); },
@@ -957,7 +1047,7 @@ function buildDXF(p) {
     const mnx = Math.min(...allO.map(q => q[0])), mxx = Math.max(...allO.map(q => q[0])), mny = Math.min(...allO.map(q => q[1]));
     dx = X0 - mnx; dy = -mny;
     TEXT('TEXT', [mnx, mny - 0.6], 0.3, f.name);
-    massGrid(Gs, T).edges.forEach(e => LINE('WALL', [e[0], e[1]], [e[2], e[3]]));
+    massPoly(Gs, T).edges.forEach(e => LINE('WALL', [e[0], e[1]], [e[2], e[3]]));
     Gs.forEach(G => {
       G.ops.forEach(op => {
         const { e, p1, p2 } = op; const n = e.n, inn = [-n[0], -n[1]];
@@ -1015,21 +1105,25 @@ function buildDAE(p) {
     quad(m, P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), [0, 0, 1]); quad(m, P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0), [0, 0, -1]);
     quad(m, P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), [0, 1, 0]); quad(m, P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1), [0, -1, 0]);
     quad(m, P(x0, y0, z0), P(x0, y1, z0), P(x0, y1, z1), P(x0, y0, z1), [-1, 0, 0]); quad(m, P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1), [1, 0, 0]); };
+  const prism = (m, Q, z0, z1) => { if (z1 - z0 < 1e-4) return; const c = [Q.reduce((s, q) => s + q[0], 0) / Q.length, Q.reduce((s, q) => s + q[1], 0) / Q.length];
+    for (let i = 1; i < Q.length - 1; i++) { tri(m, Wp(Q[0][0], Q[0][1], z1), Wp(Q[i][0], Q[i][1], z1), Wp(Q[i + 1][0], Q[i + 1][1], z1), [0, 0, 1]); tri(m, Wp(Q[0][0], Q[0][1], z0), Wp(Q[i][0], Q[i][1], z0), Wp(Q[i + 1][0], Q[i + 1][1], z0), [0, 0, -1]); }
+    Q.forEach((a, i) => { const b = Q[(i + 1) % Q.length]; const mx = (a[0] + b[0]) / 2 - c[0], my = (a[1] + b[1]) / 2 - c[1]; quad(m, Wp(a[0], a[1], z0), Wp(b[0], b[1], z0), Wp(b[0], b[1], z1), Wp(a[0], a[1], z1), [mx, -my, 0]); }); };
   const addGeom = (name, m, mat) => { if (!m.v.length) return null; const id = 'g' + (++gid); geoms.push({ id, name, m, mat }); return id; };
   p.floors.forEach(f => {
     if (!f.rooms.length) return; ensureLayout(f); const Gs = f.rooms.map(r => roomGeo(r)); const allO = Gs.flatMap(G => offsetPoly(G, T));
     const mnx = Math.min(...allO.map(q => q[0])), mxx = Math.max(...allO.map(q => q[0])), mny = Math.min(...allO.map(q => q[1])); dx = X0 - mnx; dy = -mny;
-    const H = Math.max(...Gs.map(G => G.H)); const M = massGrid(Gs, T); const wm = mesh();
-    for (let i = 0; i < M.nx; i++) for (let j = 0; j < M.ny; j++) { if (!M.f(i, j)) continue; const x0 = M.X[i], x1 = M.X[i + 1], y0 = M.Y[j], y1 = M.Y[j + 1];
-      quad(wm, Wp(x0, y0, H), Wp(x1, y0, H), Wp(x1, y1, H), Wp(x0, y1, H), [0, 0, 1]); quad(wm, Wp(x0, y0, 0), Wp(x1, y0, 0), Wp(x1, y1, 0), Wp(x0, y1, 0), [0, 0, -1]);
-      if (!M.f(i - 1, j)) quad(wm, Wp(x0, y0, 0), Wp(x0, y1, 0), Wp(x0, y1, H), Wp(x0, y0, H), [-1, 0, 0]);
-      if (!M.f(i + 1, j)) quad(wm, Wp(x1, y0, 0), Wp(x1, y1, 0), Wp(x1, y1, H), Wp(x1, y0, H), [1, 0, 0]);
-      if (!M.f(i, j - 1)) quad(wm, Wp(x0, y0, 0), Wp(x1, y0, 0), Wp(x1, y0, H), Wp(x0, y0, H), [0, 1, 0]);
-      if (!M.f(i, j + 1)) quad(wm, Wp(x0, y1, 0), Wp(x1, y1, 0), Wp(x1, y1, H), Wp(x0, y1, H), [0, -1, 0]); }
-    Gs.forEach(G => G.ops.forEach(op => { if (op.o.link && op.o.link < op.o.id) return; const r = opRect(op, T); box(wm, r[0], r[1], r[2], r[3], Math.min(H, op.sill + op.h), H); if (op.sill > 0) box(wm, r[0], r[1], r[2], r[3], 0, Math.min(op.sill, H)); }));
+    const H = Math.max(...Gs.map(G => G.H)); const M = massPoly(Gs, T); const wm = mesh(); const EC = (window.EARCUT_LIB && (window.EARCUT_LIB.default || window.EARCUT_LIB)) || null;
+    M.polys.forEach(pg => {
+      const flat = [], holes = []; pg.forEach((rg, k) => { if (k) holes.push(flat.length / 2); rg.forEach(q => flat.push(q[0], q[1])); });
+      const all = pg.flat(); const tris = EC ? EC(flat, holes.length ? holes : null) : [];
+      for (let t = 0; t < tris.length; t += 3) { const [a, b, c] = [all[tris[t]], all[tris[t + 1]], all[tris[t + 2]]]; tri(wm, Wp(a[0], a[1], H), Wp(b[0], b[1], H), Wp(c[0], c[1], H), [0, 0, 1]); tri(wm, Wp(a[0], a[1], 0), Wp(b[0], b[1], 0), Wp(c[0], c[1], 0), [0, 0, -1]); }
+      pg.forEach(rg => rg.forEach((a, i) => { const b = rg[(i + 1) % rg.length]; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let nn = [dy / L, -dx / L]; const mid = [(a[0] + b[0]) / 2 + nn[0] * 0.003, (a[1] + b[1]) / 2 + nn[1] * 0.003]; if (pipHoles(mid[0], mid[1], pg)) nn = [-nn[0], -nn[1]];
+        quad(wm, Wp(a[0], a[1], 0), Wp(b[0], b[1], 0), Wp(b[0], b[1], H), Wp(a[0], a[1], H), [nn[0], -nn[1], 0]); }));
+    });
+    Gs.forEach(G => G.ops.forEach(op => { if (op.o.link && op.o.link < op.o.id) return; const q = opQuad(op, T, 0); prism(wm, q, Math.min(H, op.sill + op.h), H); if (op.sill > 0) prism(wm, q, 0, Math.min(op.sill, H)); }));
     const kids = [{ name: '牆', geo: addGeom(f.name + '牆', wm, 'wall'), mat: 'wall' }];
     Gs.forEach(G => { const fm = mesh(); earcut(G.P).forEach(t => { const [a, b, c] = t.map(i => G.P[i]); tri(fm, Wp(a[0], a[1], 0.002), Wp(b[0], b[1], 0.002), Wp(c[0], c[1], 0.002), [0, 0, 1]); });
-      const xm = mesh(); G.fx.forEach(F => { const xs = F.B.map(q => q[0]), ys = F.B.map(q => q[1]); box(xm, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 0, F.h); });
+      const xm = mesh(); G.fx.forEach(F => prism(xm, F.B, 0, F.h));
       kids.push({ name: G.r.name, parts: [{ geo: addGeom(G.r.name + '地板', fm, G.r.type === 'toilet' ? 'floorT' : 'floor'), mat: G.r.type === 'toilet' ? 'floorT' : 'floor' }, { geo: addGeom(G.r.name + '設備', xm, 'fix'), mat: 'fix' }].filter(x => x.geo) }); });
     nodes.push({ name: f.name, kids }); X0 += (mxx - mnx) + 3;
   });
@@ -1120,7 +1214,7 @@ const ACT = {
   delR(el) { const { f, r } = findRoom(el.dataset.id); if (!confirm(`確定刪除「${r.name}」？`)) return; r.photos.forEach(ph => DB.del('ph:' + ph.id)); f.rooms = f.rooms.filter(x => x !== r); save(); render(); },
   rType(el) { const { r } = findRoom(S.view.id); r.type = el.dataset.v; save(); render(); },
   rShape(el) { const { r } = findRoom(S.view.id); const v = el.dataset.v;
-    if (v === 'draw') { S.draw = { pts: [], closed: false, link: null, doorWall: null }; return go({ name: 'draw', roomId: r.id }); }
+    if (v === 'draw') { const ex = r.shape === 'draw' && r.sketch && r.sketch.length >= 3; S.draw = { pts: ex ? r.sketch.map(q => q.slice()) : [], closed: ex, mode: ex && r.sketch.some((q, i) => !axisSeg(q, r.sketch[(i + 1) % r.sketch.length])) ? 'free' : 'ortho', link: null, doorWall: null }; return go({ name: 'draw', roomId: r.id }); }
     if (v === r.shape) return; const has = r.walls.some(w => num(w.len) !== null || w.openings.length); if (has && !confirm('換形狀會清除目前的牆面尺寸與門窗，確定？')) return; r.shape = v; r.startDir = 0; r.sketch = null; r.walls = newWalls(v); r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, r.walls.length - 1)); S.queue = []; save(); render(); },
   turn(el) { const { r } = findRoom(S.view.id); r.walls[+el.dataset.i].turn = el.dataset.v; save(); render(); },
   wAdd() { const { r } = findRoom(S.view.id); r.walls.push({ id: uid(), len: null, turn: 'R', openings: [] }); save(); render(); },
@@ -1158,6 +1252,7 @@ document.addEventListener('change', e => {
   const room = () => findRoom(v.name === 'photo' ? v.roomId : v.id).r;
   if (k === 'rName') { room().name = el.value; $('#title').textContent = el.value; }
   if (k === 'rNote') room().note = el.value;
+  if (k === 'wAng') { const w = room().walls[+el.dataset.i]; const v = parseFloat(el.value); w.ang = isFinite(v) ? ((v % 360) + 360) % 360 : null; render(); }
   if (k === 'wallT') { const v = parseFloat(el.value); if (isFinite(v) && v > 0) { S.settings.wallT = v / U().f; toast('牆厚已設為 ' + fmt(S.settings.wallT) + ' ' + S.settings.unit); } }
   if (k.startsWith('fx')) { const fx = room().fixtures.find(x => x.id === el.dataset.id); if (k === 'fxType') fx.type = el.value; if (k === 'fxWall') fx.wall = +el.value; if (k === 'fxNote') fx.note = el.value; if (k !== 'fxNote') render(); }
   if (k === 'lnLabel') { const ph = room().photos.find(x => x.id === v.photoId); ph.lines.find(l => l.id === el.dataset.id).label = el.value; drawPhoto(); }
