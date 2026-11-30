@@ -258,38 +258,76 @@ const GLM = {
   SVC: '02a6c0d0-0451-4000-b000-fb3210111989',
   CHR: '02a6c0d1-0451-4000-b000-fb3210111989',
   dev: null, chr: null, state: 'off',
-  log(dir, s) { S.log.unshift(new Date().toLocaleTimeString() + ' ' + dir + ' ' + s); S.log.length = Math.min(S.log.length, 60); if (S.view.name === 'settings') { const el = $('#log'); if (el) el.textContent = S.log.join('\n'); } },
-  setState(s) { this.state = s; const b = $('#btnBle'); b.classList.toggle('on', s === 'on'); b.textContent = s === 'on' ? '● GLM 已連線' : s === 'conn' ? '連線中…' : '連線 GLM'; },
+  log(dir, s) { S.log.unshift(new Date().toLocaleTimeString() + ' ' + dir + ' ' + s); S.log.length = Math.min(S.log.length, 120); if (S.view.name === 'settings') { const el = $('#log'); if (el) el.textContent = S.log.join('\n'); } },
+  setState(s) { this.state = s; const b = $('#btnBle'); b.classList.toggle('on', s === 'on'); b.textContent = s === 'on' ? '● GLM 已連線' : s === 'conn' ? '連線中…（點此取消）' : '連線 GLM'; },
   async connect(all) {
     if (!navigator.bluetooth) { toast('這個瀏覽器不支援藍牙。請用 Android 的 Chrome，並用 https 網址開啟', 4000); return; }
     try {
+      if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) { this.log('ERR', '手機藍牙未開啟或不可用'); return toast('手機藍牙未開啟', 3000); }
       const opt = all ? { acceptAllDevices: true, optionalServices: [this.SVC] }
         : { filters: [{ namePrefix: 'Bosch' }, { namePrefix: 'GLM' }, { services: [this.SVC] }], optionalServices: [this.SVC] };
-      this.dev = await navigator.bluetooth.requestDevice(opt);
-      this.dev.addEventListener('gattserverdisconnected', () => this.onDisc());
+      this.log('--', '開啟裝置清單（' + (all ? '全部裝置' : '篩選 Bosch/GLM') + '）');
+      const dev = await navigator.bluetooth.requestDevice(opt);
+      this.log('OK', '選擇裝置：' + (dev.name || '(無名稱)') + ' id=' + dev.id);
+      if (this.dev && this.dev !== dev) this.disconnect();
+      this.dev = dev;
+      if (!dev._hooked) { dev._hooked = true; dev.addEventListener('gattserverdisconnected', () => this.onDisc(dev)); }
       await this.open();
-    } catch (e) { this.setState('off'); if (e.name !== 'NotFoundError') { toast('連線失敗：' + e.message, 4000); this.log('ERR', e.message); } }
+    } catch (e) {
+      if (e.name === 'NotFoundError') { this.log('--', '取消選擇或找不到裝置'); this.setState('off'); return; }
+      this.fail(e);
+    }
+  },
+  fail(e) {
+    this.log('ERR', (e.step ? '[' + e.step + '] ' : '') + e.name + ': ' + e.message);
+    toast('連線失敗' + (e.step ? '（卡在：' + e.step + '）' : '') + '。詳細請看設定頁的通訊紀錄', 5000);
+    const d = this.dev; this.state = 'off'; try { if (d && d.gatt.connected) d.gatt.disconnect(); } catch (_) {}
+    this.setState('off');
+  },
+  async step(name, fn, ms = 10000) {
+    this.log('..', name);
+    const t0 = Date.now(); let tid;
+    try {
+      const r = await Promise.race([fn(), new Promise((_, rej) => { tid = setTimeout(() => rej(Object.assign(new Error('逾時 ' + ms / 1000 + ' 秒沒有回應'), { name: 'Timeout' })), ms); })]);
+      this.log('OK', name + '（' + (Date.now() - t0) + 'ms）'); return r;
+    } catch (e) { e.step = name; throw e; } finally { clearTimeout(tid); }
   },
   async open() {
-    this.setState('conn');
-    const srv = await this.dev.gatt.connect();
-    const svc = await srv.getPrimaryService(this.SVC);
-    this.chr = await svc.getCharacteristic(this.CHR);
-    this.chr.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value));
-    await this.chr.startNotifications();
+    this.setState('conn'); this.abort = false;
+    const dev = this.dev;
+    const chk = () => { if (this.abort) throw Object.assign(new Error('使用者取消'), { name: 'Abort' }); };
+    const srv = await this.step('1 連線 GATT', () => dev.gatt.connect(), 15000); chk();
+    let svc;
+    try { svc = await this.step('2 取得量測服務', () => srv.getPrimaryService(this.SVC)); }
+    catch (e) {
+      try { const all = await srv.getPrimaryServices(); this.log('..', '裝置提供的服務：' + (all.map(x => x.uuid).join(', ') || '（無或未授權）')); } catch (e2) { this.log('..', '無法列出服務：' + e2.message); }
+      throw e;
+    }
+    chk();
+    this.chr = await this.step('3 取得特徵值', () => svc.getCharacteristic(this.CHR)); chk();
+    const pr = this.chr.properties; this.log('..', '特徵值屬性：' + ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => pr[k]).join(','));
+    if (!this.chr._hooked) { this.chr._hooked = true; this.chr.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value)); }
+    await this.step('4 開啟通知', () => this.chr.startNotifications()); chk();
     // 開啟「自動同步」：之後每按一次測距鍵就會送出結果
     const cmd = new Uint8Array([0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A]);
-    if (this.chr.writeValueWithResponse) await this.chr.writeValueWithResponse(cmd); else await this.chr.writeValue(cmd);
+    await this.step('5 送出自動同步指令', async () => {
+      if (pr.write && this.chr.writeValueWithResponse) return this.chr.writeValueWithResponse(cmd);
+      if (pr.writeWithoutResponse && this.chr.writeValueWithoutResponse) return this.chr.writeValueWithoutResponse(cmd);
+      return this.chr.writeValue(cmd);
+    });
     this.log('TX', hex(cmd));
     this.setState('on'); toast('GLM 已連線，按測距儀的量測鍵即可'); say('測距儀已連線');
   },
-  async onDisc() {
-    this.setState('off'); this.log('--', '中斷連線');
-    for (let i = 0; i < 3 && this.dev; i++) {
+  cancel() { this.abort = true; this.log('--', '使用者取消連線'); const d = this.dev; try { if (d && d.gatt.connected) d.gatt.disconnect(); } catch (_) {} this.setState('off'); toast('已取消連線'); },
+  async onDisc(dev) {
+    if (dev !== this.dev) return;
+    const was = this.state; this.log('--', '裝置中斷連線'); this.setState('off');
+    if (was !== 'on') return; // 只有原本已連上才自動重連
+    for (let i = 0; i < 3 && this.dev === dev; i++) {
       await new Promise(r => setTimeout(r, 1500));
-      try { await this.open(); return; } catch (e) { this.log('ERR', '重連失敗 ' + e.message); }
+      try { this.log('--', '自動重連 第' + (i + 1) + '次'); await this.open(); return; } catch (e) { this.log('ERR', '重連失敗 ' + (e.step || '') + ' ' + e.message); }
     }
-    toast('測距儀已中斷，請重新連線', 3000); say('測距儀已中斷');
+    this.setState('off'); toast('測距儀已中斷，請重新連線', 3000); say('測距儀已中斷');
   },
   onData(dv) {
     const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
@@ -653,6 +691,7 @@ function vSettings() {
     <div class="row"><span class="lbl">自動跳下一項</span>${sg('autoNext', [[true, '開'], [false, '關']])}</div></div>
   <div class="card"><h3>測距儀（Bosch GLM 50C）</h3><div class="sub" style="line-height:1.7">• 測距儀開機後按藍牙鍵，螢幕出現藍牙圖示再按「連線」。<br>• 量測請用「單次距離」模式；面積、體積等模式的結果不會送進 App。<br>• 測距儀的量測基準（前緣 / 後緣）以測距儀上的設定為準。</div>
     <div class="row" style="margin-top:8px"><button class="btn pri" data-act="bleAll">連線（列出所有藍牙裝置）</button><button class="btn" data-act="bleOff">中斷</button><button class="btn" data-act="sim">模擬一筆測距</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-act="copyLog">複製紀錄</button><button class="btn sm" data-act="clearLog">清空紀錄</button><span class="sub">瀏覽器：${esc(navigator.userAgent.match(/(Android [\d.]+|Chrome\/[\d]+)/g)?.join('・') || '')}</span></div>
     <div class="sub" style="margin-top:8px">通訊紀錄（連不上或數值不對時，截這段給我）：</div><pre class="log" id="log">${esc(S.log.join('\n')) || '（無）'}</pre></div>
   <div class="card"><h3>備份</h3><div class="sub">資料存在這支手機的瀏覽器裡，清除瀏覽器資料會不見，建議定期備份。</div>
     <div class="row" style="margin-top:8px"><button class="btn" data-act="backup">匯出備份（含照片）</button><button class="btn" data-act="restore">匯入備份</button></div></div>`;
@@ -699,6 +738,8 @@ const ACT = {
   set(el) { let v = el.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false; S.settings[el.dataset.k] = v; save(); render(); },
   bleAll: () => GLM.connect(true),
   bleOff: () => GLM.disconnect(),
+  copyLog() { const t = S.log.join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('已複製，可以貼到對話給我'), () => toast('無法複製，請改用截圖')); },
+  clearLog() { S.log = []; render(); },
   sim() { const m = Math.round((1 + Math.random() * 3) * 1000) / 1000; GLM.log('SIM', m + ' m'); onMeasure(m); toast('模擬測距 ' + fmt(m) + ' ' + S.settings.unit); },
   async backup() { const photos = {}; for (const p of S.projects) for (const f of p.floors) for (const r of f.rooms) for (const ph of r.photos) photos[ph.id] = await getPhoto(ph.id); download(new Blob([JSON.stringify({ app: 'measure', version: 1, projects: S.projects, settings: S.settings, photos })], { type: 'application/json' }), `量房備份_${new Date().toISOString().slice(0, 10)}.json`); },
   restore() { $('#fImport').click(); },
@@ -715,7 +756,7 @@ document.addEventListener('change', e => {
 });
 $('#btnBack').onclick = () => history.back();
 $('#btnSet').onclick = () => go({ name: 'settings' });
-$('#btnBle').onclick = () => GLM.state === 'on' ? toast('已連線。要中斷請到設定') : GLM.connect(false);
+$('#btnBle').onclick = () => GLM.state === 'on' ? toast('已連線。要中斷請到設定') : GLM.state === 'conn' ? GLM.cancel() : GLM.connect(false);
 $('#fPhoto').onchange = async e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; const { r } = findRoom(S.view.id); const id = uid(); const d = await resizeImage(file); PH[id] = d; await DB.set('ph:' + id, d); r.photos.push({ id, lines: [] }); save(); go({ name: 'photo', roomId: r.id, photoId: id }); };
 $('#fImport').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
