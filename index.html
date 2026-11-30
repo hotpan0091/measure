@@ -147,6 +147,7 @@ const fa = a => num(a) === null ? '—' : a.toFixed(2);
 
 // ---------- 資料模型 ----------
 const FIX = { '馬桶': [0.40, 0.70, 0.40], '小便斗': [0.40, 0.35, 0.60], '洗手台': [0.55, 0.45, 0.80], '拖布盆': [0.50, 0.45, 0.40], '其他': [0.30, 0.30, 0.30] };
+const OPN = t => ({ door: '門', window: '窗', open: '開口' })[t] || '門';
 const SHAPE = { rect: '矩形', L: 'L型', custom: '自訂', draw: '手繪' };
 function newWalls(shape) {
   const turns = shape === 'L' ? ['R', 'R', 'L', 'R', 'R', 'R'] : ['R', 'R', 'R', 'R'];
@@ -186,7 +187,7 @@ function calcRoom(room, opt = {}) {
   const H = num(room.height) ?? (opt.placeholder ? 2.4 : null);
   let openArea = 0, tileOpen = 0; const tH = num(room.tileH);
   room.walls.forEach(w => w.openings.forEach(o => {
-    const ow = num(o.w), oh = num(o.h), os = o.type === 'door' ? 0 : (num(o.sill) ?? 0);
+    const ow = num(o.w), oh = num(o.h), os = o.type === 'window' ? (num(o.sill) ?? 0) : 0;
     if (ow !== null && oh !== null) { openArea += ow * oh; if (tH !== null) tileOpen += ow * Math.max(0, Math.min(os + oh, tH) - os); }
   }));
   const gross = H !== null ? perim * H : null;
@@ -218,8 +219,8 @@ function roomSeq(room) {
   return t;
 }
 function openingSeq(room, wi, o) {
-  const nm = `第${wi + 1}面牆 ${o.type === 'door' ? '門' : '窗'}`;
-  const t = [reg(o, 'pos', nm + ' 距牆起點', room.id), reg(o, 'w', nm + ' 寬度', room.id), reg(o, 'h', nm + ' 高度', room.id)];
+  const nm = `第${wi + 1}面牆 ${OPN(o.type)}`;
+  const t = [reg(o, 'pos', nm + ' 距牆起點', room.id), reg(o, 'w', nm + ' 寬度', room.id), reg(o, 'h', nm + ' 高度' + (o.type === 'open' ? '（到頂可跳過）' : ''), room.id)];
   if (o.type === 'window') t.push(reg(o, 'sill', nm + ' 台度', room.id));
   return t;
 }
@@ -416,12 +417,12 @@ function vRoom({ r }) {
   const walls = r.walls.map((w, i) => {
     const isLast = i === r.walls.length - 1;
     const turn = (r.shape !== 'rect' && !isLast) ? `<div class="seg"><button class="${w.turn === 'R' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="R">右轉↱</button><button class="${w.turn === 'L' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="L">左轉↰</button></div>` : '';
-    const ops = w.openings.map(o => `<div class="op"><div class="row"><b style="font-size:14px">${o.type === 'door' ? '🚪 門' : '🪟 窗'}</b><span class="grow"></span><button class="btn sm danger" data-act="delO" data-i="${i}" data-id="${o.id}">刪除</button></div>
-      <div class="row"><span class="lbl">距起點</span>${mbtn(o, 'pos', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 距牆起點`, rid, 'mini')}<span class="lbl">寬</span>${mbtn(o, 'w', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 寬度`, rid, 'mini')}</div>
-      <div class="row"><span class="lbl">高</span>${mbtn(o, 'h', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 高度`, rid, 'mini')}${o.type === 'window' ? `<span class="lbl">台度</span>${mbtn(o, 'sill', `第${i + 1}面牆 窗 台度`, rid, 'mini')}` : ''}</div></div>`).join('');
+    const ops = w.openings.map(o => `<div class="op"><div class="row"><b style="font-size:14px">${{ door: '🚪 門', window: '🪟 窗', open: '⬜ 開口' }[o.type] || '🚪 門'}</b><span class="grow"></span><button class="btn sm danger" data-act="delO" data-i="${i}" data-id="${o.id}">刪除</button></div>
+      <div class="row"><span class="lbl">距起點</span>${mbtn(o, 'pos', `第${i + 1}面牆 ${OPN(o.type)} 距牆起點`, rid, 'mini')}<span class="lbl">寬</span>${mbtn(o, 'w', `第${i + 1}面牆 ${OPN(o.type)} 寬度`, rid, 'mini')}</div>
+      <div class="row"><span class="lbl">高</span>${mbtn(o, 'h', `第${i + 1}面牆 ${OPN(o.type)} 高度`, rid, 'mini')}${o.type === 'window' ? `<span class="lbl">台度</span>${mbtn(o, 'sill', `第${i + 1}面牆 窗 台度`, rid, 'mini')}` : ''}</div></div>`).join('');
     const hl = tgtId && (tgtId === w.id || w.openings.some(o => o.id === tgtId)) ? ' hl' : '';
     return `<div class="wall${hl}"><div class="row"><span class="wnum">${i + 1}</span><span class="grow" style="font-size:14px">${esc(wallLabel(r, i))}${r.shape === 'rect' && i >= 2 && num(w.len) === null ? `<div class="sub">= 第${i - 1}面 ${fmt(c.lens[i])}（可複量檢核）</div>` : ''}</span>${mbtn(w, 'len', wallLabel(r, i), rid)}</div>
-    <div class="row">${turn}<span class="grow"></span><button class="btn sm" data-act="addO" data-i="${i}" data-v="door">＋門</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="window">＋窗</button></div>${ops}</div>`;
+    <div class="row">${turn}<span class="grow"></span><button class="btn sm" data-act="addO" data-i="${i}" data-v="door">＋門</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="window">＋窗</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="open">＋開口</button></div>${ops}</div>`;
   }).join('');
   const wallOpts = i => r.walls.map((_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>第${k + 1}面牆</option>`).join('');
   const toilet = r.type === 'toilet' ? `<div class="card"><h3>衛浴設備</h3>
@@ -492,11 +493,11 @@ function drawViewer(room) {
     const f = { q, fill: c.missing[i] ? '#f1f1f1' : (i === tWall ? '#ffe3cf' : '#f7f5f0'), stroke: i === tWall ? '#e8772e' : '#8a8f96', dash: c.missing[i], dep: avg(q) };
     (near ? ghosts : faces).push(f); HIT.walls.push({ i, q, ghost: near, dep: avg(q) });
     room.walls[i].openings.forEach(o => {
-      const ow = num(o.w) ?? 0.9, oh = num(o.h) ?? (o.type === 'door' ? 2.1 : 1.2), os = o.type === 'door' ? 0 : (num(o.sill) ?? 0.9), pos = num(o.pos) ?? 0.2;
+      const ow = num(o.w) ?? 0.9, oh = num(o.h) ?? (o.type === 'door' ? 2.1 : o.type === 'open' ? H : 1.2), os = o.type === 'window' ? (num(o.sill) ?? 0.9) : 0, pos = num(o.pos) ?? 0.2;
       const e = 0.01, ax = fr.a[0] + fr.u[0] * pos - fr.n[0] * e, ay = fr.a[1] + fr.u[1] * pos - fr.n[1] * e;
       const bx = ax + fr.u[0] * ow, by = ay + fr.u[1] * ow;
       const qq = [P(ax, ay, os), P(bx, by, os), P(bx, by, os + oh), P(ax, ay, os + oh)];
-      (near ? ghosts : faces).push({ q: qq, fill: o.type === 'door' ? '#b98a5e' : '#9fd0f0', stroke: '#555', dep: avg(qq) - 0.001 }); HIT.ops.push({ i, o, q: qq, ghost: near, dep: avg(qq) });
+      (near ? ghosts : faces).push({ q: qq, fill: o.type === 'door' ? '#b98a5e' : o.type === 'open' ? '#c9ced4' : '#9fd0f0', stroke: '#555', dep: avg(qq) - 0.001 }); HIT.ops.push({ i, o, q: qq, ghost: near, dep: avg(qq) });
     });
   }
   if (room.type === 'toilet') room.fixtures.forEach(fx => {
@@ -536,8 +537,8 @@ function drawPlan(g, W, Hc, room, c, tWall, minX, maxX, minY, maxY) {
     const fr = wallFrame(c, i); const a = T(fr.a[0], fr.a[1]), b = T(fr.b[0], fr.b[1]);
     g.strokeStyle = i === tWall ? '#e8772e' : '#333'; g.lineWidth = 4; g.setLineDash(c.missing[i] ? [6, 5] : []); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
     HIT.walls.push({ i, a, b });
-    room.walls[i].openings.forEach(o => { const pos = num(o.pos) ?? 0.2, ow = num(o.w) ?? 0.9; const p1 = T(fr.a[0] + fr.u[0] * pos, fr.a[1] + fr.u[1] * pos), p2 = T(fr.a[0] + fr.u[0] * (pos + ow), fr.a[1] + fr.u[1] * (pos + ow)); g.strokeStyle = o.type === 'door' ? '#b98a5e' : '#3d9be0'; g.lineWidth = 6; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); g.lineWidth = 1; HIT.ops.push({ i, o, a: p1, b: p2 });
-      const mc = [(p1[0] + p2[0]) / 2 - fr.n[0] * 34, (p1[1] + p2[1]) / 2 - fr.n[1] * 34]; const t = `${o.type === 'door' ? '門' : '窗'} ${num(o.w) !== null ? fmt(o.w) : '?'}×${num(o.h) !== null ? fmt(o.h) : '?'}${o.type === 'window' ? ' 台' + (num(o.sill) !== null ? fmt(o.sill) : '?') : ''}`; g.font = '10px sans-serif'; label(g, mc[0], mc[1], t, o.type === 'door' ? '#8a5a2b' : '#1f6fb0'); g.font = '12px sans-serif'; });
+    room.walls[i].openings.forEach(o => { const pos = num(o.pos) ?? 0.2, ow = num(o.w) ?? 0.9; const p1 = T(fr.a[0] + fr.u[0] * pos, fr.a[1] + fr.u[1] * pos), p2 = T(fr.a[0] + fr.u[0] * (pos + ow), fr.a[1] + fr.u[1] * (pos + ow)); g.strokeStyle = o.type === 'door' ? '#b98a5e' : o.type === 'open' ? '#9aa0a6' : '#3d9be0'; g.lineWidth = 6; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); g.lineWidth = 1; HIT.ops.push({ i, o, a: p1, b: p2 });
+      const mc = [(p1[0] + p2[0]) / 2 - fr.n[0] * 34, (p1[1] + p2[1]) / 2 - fr.n[1] * 34]; const t = `${OPN(o.type)} ${num(o.w) !== null ? fmt(o.w) : '?'}×${num(o.h) !== null ? fmt(o.h) : '?'}${o.type === 'window' ? ' 台' + (num(o.sill) !== null ? fmt(o.sill) : '?') : ''}`; g.font = '10px sans-serif'; label(g, mc[0], mc[1], t, o.type === 'door' ? '#8a5a2b' : '#1f6fb0'); g.font = '12px sans-serif'; });
     const m = T((fr.a[0] + fr.b[0]) / 2 + fr.n[0] * 18 / sc, (fr.a[1] + fr.b[1]) / 2 + fr.n[1] * 18 / sc);
     const v = c.missing[i] ? '?' : fmt(c.lens[i]);
     label(g, m[0], m[1], v); const mb = T((fr.a[0] + fr.b[0]) / 2 - fr.n[0] * 16 / sc, (fr.a[1] + fr.b[1]) / 2 - fr.n[1] * 16 / sc); badge(g, mb[0], mb[1], i + 1, i === tWall);
@@ -613,12 +614,13 @@ function resizeImage(file, max = 1600) {
 const GRID = 16, CELL_M = 0.5;
 function vDraw() {
   const d = S.draw;
-  const hint = d.closed ? `形狀完成：${d.pts.length} 面牆。按「套用」回到房間開始量測。`
+  const need = d.link && d.closed && d.doorWall == null;
+  const hint = need ? '👉 點一下「門所在的牆」：新房間上和原房間相通的那面牆' : d.closed ? (d.link ? `門在第 ${d.doorWall + 1} 面牆（點其他牆可改）。按「套用」開始量測。` : `形狀完成：${d.pts.length} 面牆。按「套用」回到房間開始量測。`)
     : d.pts.length === 0 ? '點第一個角（綠點＝起點）' : d.pts.length < 3 ? '依序點下一個角，線會自動校正成水平或垂直' : '繼續點角落；點回綠色起點、或按「封閉」完成';
   return `<div class="card" style="padding:6px"><canvas id="dc" style="display:block;width:100%;border-radius:8px;background:#fff;touch-action:manipulation"></canvas></div>
   <div class="card"><div class="sub">${hint}</div>
   <div class="row" style="margin-top:10px"><button class="btn grow" data-act="dUndo">↶ 復原上一點</button><button class="btn grow" data-act="dClear">清除重畫</button>${!d.closed ? `<button class="btn grow" data-act="dClose">封閉</button>` : ''}</div>
-  <div class="row"><button class="btn grow" data-act="dCancel">取消</button><button class="btn pri grow" data-act="dApply" ${d.closed ? '' : 'disabled style="opacity:.4"'}>✓ 套用</button></div></div>`;
+  <div class="row"><button class="btn grow" data-act="dCancel">取消</button><button class="btn pri grow" data-act="dApply" ${d.closed && !need ? '' : 'disabled style="opacity:.4"'}>✓ 套用</button></div></div>`;
 }
 function drawSketch() {
   const cv = $('#dc'); if (!cv) return; const d = S.draw;
@@ -637,14 +639,16 @@ function drawSketch() {
       pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; const dx = Math.sign(b[0] - a[0]), dy = Math.sign(b[1] - a[1]); const n = sg > 0 ? [dy, -dx] : [-dy, dx]; const m = P([(a[0] + b[0]) / 2 - n[0] * 0.6, (a[1] + b[1]) / 2 - n[1] * 0.6]); badge(g, m[0], m[1], i + 1, false); });
       const a = P(pts[0]), b = P(pts[1]); const L = Math.hypot(b[0] - a[0], b[1] - a[1]); const e = [a[0] + (b[0] - a[0]) / L * Math.min(cs * 1.2, L * 0.4), a[1] + (b[1] - a[1]) / L * Math.min(cs * 1.2, L * 0.4)];
       g.strokeStyle = '#2e8b57'; g.lineWidth = 3; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(e[0], e[1]); g.stroke(); g.lineWidth = 1;
+      if (d.doorWall != null) { const da = P(pts[d.doorWall]), db = P(pts[(d.doorWall + 1) % pts.length]); g.strokeStyle = '#b98a5e'; g.lineWidth = 8; g.beginPath(); g.moveTo(da[0], da[1]); g.lineTo(db[0], db[1]); g.stroke(); g.lineWidth = 1; label(g, (da[0] + db[0]) / 2, (da[1] + db[1]) / 2, '🚪 門在這面牆', '#8a5a2b'); }
     }
     pts.forEach((p, i) => { const q = P(p); g.fillStyle = i === 0 ? '#2e8b57' : '#1f3a5f'; g.beginPath(); g.arc(q[0], q[1], i === 0 ? 8 : 5, 0, 7); g.fill(); });
   }
 }
 function sketchArea(pts) { let A = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; A += a[0] * b[1] - b[0] * a[1]; } return A / 2; }
 const dirOf = (a, b) => b[0] > a[0] ? 0 : b[1] > a[1] ? 1 : b[0] < a[0] ? 2 : 3; // 東南西北（y 向下）
-function sketchTap(gx, gy) {
-  const d = S.draw; if (d.closed) return; const pts = d.pts;
+function sketchTap(gx, gy, rx, ry) {
+  const d = S.draw; const pts = d.pts;
+  if (d.closed) { if (d.link) { let bi = -1, bd = 1e9; pts.forEach((a, i) => { const dd = segDist([rx, ry], a, pts[(i + 1) % pts.length]); if (dd < bd) { bd = dd; bi = i; } }); if (bd < 1.5) { d.doorWall = bi; render(); } } return; }
   if (!pts.length) { pts.push([gx, gy]); return render(); }
   const last = pts[pts.length - 1]; let p = Math.abs(gx - last[0]) >= Math.abs(gy - last[1]) ? [gx, last[1]] : [last[0], gy];
   if (p[0] === last[0] && p[1] === last[1]) return;
@@ -682,13 +686,13 @@ function closeSketch() {
 document.addEventListener('click', e => {
   if (e.target.id !== 'dc') return; const r = e.target.getBoundingClientRect(); const cs = r.width / GRID;
   const gx = Math.max(0, Math.min(GRID, Math.round((e.clientX - r.left) / cs))), gy = Math.max(0, Math.min(Math.floor(GRID * 1.1), Math.round((e.clientY - r.top) / cs)));
-  sketchTap(gx, gy);
+  sketchTap(gx, gy, (e.clientX - r.left) / cs, (e.clientY - r.top) / cs);
 });
 Object.assign(ACT_EXTRA = {}, {
-  dUndo() { const d = S.draw; if (d.closed) { d.closed = false; } else d.pts.pop(); render(); },
-  dClear() { S.draw = { pts: [], closed: false }; render(); },
+  dUndo() { const d = S.draw; if (d.closed) { d.closed = false; d.doorWall = null; } else d.pts.pop(); render(); },
+  dClear() { S.draw = { pts: [], closed: false, link: S.draw.link, doorWall: null }; render(); },
   dClose: () => closeSketch(),
-  dCancel: () => history.back(),
+  dCancel() { const d = S.draw; if (d.link && d.link.isNew) { const fr = findRoom(d.link.rid); if (fr) { fr.f.rooms = fr.f.rooms.filter(x => x !== fr.r); save(); } } history.back(); },
   dApply() {
     const d = S.draw; if (!d.closed) return; const { r } = findRoom(S.view.roomId); const pts = d.pts, n = pts.length;
     const has = r.walls.some(w => num(w.len) !== null || w.openings.length);
@@ -696,7 +700,17 @@ Object.assign(ACT_EXTRA = {}, {
     const dirs = pts.map((a, i) => dirOf(a, pts[(i + 1) % n]));
     r.shape = 'draw'; r.startDir = dirs[0]; r.sketch = pts.map(p => p.slice());
     r.walls = pts.map((a, i) => { const b = pts[(i + 1) % n]; const t = (dirs[(i + 1) % n] - dirs[i] + 4) % 4; return { id: uid(), len: null, turn: t === 3 ? 'L' : 'R', sketch: Math.hypot(b[0] - a[0], b[1] - a[1]) * CELL_M, openings: [] }; });
-    r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, n - 1)); save(); toast(`已套用 ${n} 面牆，可以開始量測`); history.back();
+    r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, n - 1));
+    if (d.link) {
+      const src = findRoom(d.link.srcRoom); let oA = null; src && src.r.walls.forEach(w => w.openings.forEach(o => { if (o.id === d.link.srcOp) oA = o; }));
+      if (!oA) { save(); toast('找不到原本的門，已套用形狀'); return history.back(); }
+      const dw = d.doorWall; const nb = { id: uid(), type: oA.type, pos: null, w: oA.w, h: oA.h, sill: oA.type === 'window' ? oA.sill : 0, link: oA.id }; oA.link = nb.id; r.walls[dw].openings.push(nb);
+      r.anchor = { room: src.r.id, op: oA.id, my: nb.id }; delete r.lay; d.link.isNew = false; save();
+      S.view = { name: 'room', id: r.id }; history.replaceState({ v: S.view }, ''); S.selWall = dw; render(); window.scrollTo(0, 0);
+      setQueue([...roomSeq(r), reg(nb, 'pos', `第${dw + 1}面牆 ${OPN(nb.type)} 距牆起點`, r.id)], true);
+      toast('門的寬高已沿用原房間，最後量門在這面牆上的位置', 3500); return;
+    }
+    save(); toast(`已套用 ${n} 面牆，可以開始量測`); history.back();
   },
 });
 
@@ -737,16 +751,17 @@ function wallMenu(r, i) {
   menu(`第${i + 1}面牆`, `長度 ${num(w.len) !== null ? fmt(w.len) + ' ' + S.settings.unit : '未量'}　・　門窗位置從圖上綠色箭頭的起點量起`, [
     { t: '🚪 加門（位置→寬→高）', cls: 'pri', fn: () => addOpening(r, i, 'door') },
     { t: '🪟 加窗（位置→寬→高→台度）', cls: 'pri', fn: () => addOpening(r, i, 'window') },
+    { t: '⬜ 加開口（位置→寬→高）', cls: 'pri', fn: () => addOpening(r, i, 'open') },
     { t: '📏 量這面牆的長度', fn: () => setQueue([reg(w, 'len', wallLabel(r, i), r.id)]) },
   ]);
 }
-function addOpening(r, i, t) { const o = { id: uid(), type: t, pos: null, w: null, h: null, sill: t === 'door' ? 0 : null }; r.walls[i].openings.push(o); S.selWall = i; save(); render(); setQueue(openingSeq(r, i, o), true); }
+function addOpening(r, i, t) { const o = { id: uid(), type: t, pos: null, w: null, h: null, sill: t === 'window' ? null : 0 }; r.walls[i].openings.push(o); S.selWall = i; save(); render(); setQueue(openingSeq(r, i, o), true); }
 function openingMenu(r, i, o) {
-  S.selWall = i; const nm = o.type === 'door' ? '門' : '窗';
+  S.selWall = i; const nm = OPN(o.type);
   const d = `寬 ${fmt(o.w)}・高 ${fmt(o.h)}${o.type === 'window' ? '・台度 ' + fmt(o.sill) : ''}・位置 ${fmt(o.pos)}（${S.settings.unit}）`;
   menu(`第${i + 1}面牆的${nm}`, d, [
     { t: '📏 重新量測全部', cls: 'pri', fn: () => setQueue(openingSeq(r, i, o), true) },
-    { t: o.type === 'door' ? '改成窗' : '改成門', fn: () => { o.type = o.type === 'door' ? 'window' : 'door'; if (o.type === 'door') o.sill = 0; else o.sill = null; save(); render(); if (o.type === 'window') setQueue([reg(o, 'sill', `第${i + 1}面牆 窗 台度`, r.id)]); } },
+    ...['door', 'window', 'open'].filter(t => t !== o.type).map(t => ({ t: '改成' + OPN(t), fn: () => { o.type = t; o.sill = t === 'window' ? null : 0; save(); render(); if (t === 'window') setQueue([reg(o, 'sill', `第${i + 1}面牆 窗 台度`, r.id)]); } })),
     { t: '🗑 刪除', cls: 'danger', fn: () => { const w = r.walls[i]; w.openings = w.openings.filter(x => x !== o); S.queue = []; save(); render(); } },
   ]);
 }
@@ -770,7 +785,7 @@ function roomGeo(r, L0) {
   const P = Pl.map(p => { const q = rotP(p, L.rot); return [q[0] + L.x, q[1] + L.y]; });
   const sg = polyArea(P) >= 0 ? 1 : -1;
   const E = P.map((a, i) => { const b = P[(i + 1) % n]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]; const nn = sg > 0 ? [u[1], -u[0]] : [-u[1], u[0]]; return { a, b, u, n: nn, L: len, v: Math.abs(u[0]) < 0.5 }; });
-  const ops = []; r.walls.forEach((w, i) => w.openings.forEach(o => { const e = E[i]; if (!e) return; const pos = num(o.pos) ?? 0.2, ow = num(o.w) ?? 0.9; const p1 = [e.a[0] + e.u[0] * pos, e.a[1] + e.u[1] * pos], p2 = [e.a[0] + e.u[0] * (pos + ow), e.a[1] + e.u[1] * (pos + ow)]; ops.push({ o, wi: i, e, p1, p2, w: ow, h: num(o.h) ?? (o.type === 'door' ? 2.1 : 1.2), sill: o.type === 'door' ? 0 : (num(o.sill) ?? 0.9) }); }));
+  const ops = []; r.walls.forEach((w, i) => w.openings.forEach(o => { const e = E[i]; if (!e) return; const ow = num(o.w) ?? 0.9, pos = num(o.pos) ?? (o.link ? Math.max(0, (e.L - ow) / 2) : 0.2); const p1 = [e.a[0] + e.u[0] * pos, e.a[1] + e.u[1] * pos], p2 = [e.a[0] + e.u[0] * (pos + ow), e.a[1] + e.u[1] * (pos + ow)]; ops.push({ o, wi: i, e, p1, p2, w: ow, h: num(o.h) ?? (o.type === 'door' ? 2.1 : o.type === 'open' ? (num(r.height) ?? 2.4) : 1.2), sill: o.type === 'window' ? (num(o.sill) ?? 0.9) : 0 }); }));
   const fx = r.type === 'toilet' ? r.fixtures.map(f => { const e = E[Math.min(f.wall, n - 1)]; const [fw, fd, fh] = FIX[f.type] || FIX['其他']; const pos = num(f.pos) ?? e.L / 2; const inn = [-e.n[0], -e.n[1]]; const b0 = [e.a[0] + e.u[0] * (pos - fw / 2), e.a[1] + e.u[1] * (pos - fw / 2)], b1 = [b0[0] + e.u[0] * fw, b0[1] + e.u[1] * fw]; return { f, h: fh, B: [b0, b1, [b1[0] + inn[0] * fd, b1[1] + inn[1] * fd], [b0[0] + inn[0] * fd, b0[1] + inn[1] * fd]] }; }) : [];
   return { r, P, E, ops, fx, c, H: num(r.height) ?? 2.4, area: Math.abs(polyArea(P)) };
 }
@@ -804,6 +819,7 @@ function ensureLayout(f) {
   const placed = f.rooms.filter(r => r.lay); let x = 0;
   if (placed.length) { const Gs = placed.map(r => roomGeo(r)); x = Math.max(...Gs.flatMap(G => G.P.map(p => p[0]))) + 1.5; }
   f.rooms.filter(r => !r.lay).forEach(r => { r.lay = { x: 0, y: 0, rot: 0 }; const G = roomGeo(r); const mx = Math.min(...G.P.map(p => p[0])), my = Math.min(...G.P.map(p => p[1])); r.lay.x = x - mx; r.lay.y = -my; x += Math.max(...G.P.map(p => p[0])) - mx + 1.5; });
+  applyAnchors(f);
 }
 // 吸附：反向平行的牆距離接近牆厚時，對齊到剛好一道牆厚；並對齊牆端
 function snapLay(r, others, L, T) {
@@ -843,7 +859,7 @@ function fitFloor(f) {
 function drawFloor(fast) {
   const cf = curFloor(); const cv = $('#fc'); if (!cf || !cv) return; const { f } = cf; const T = WT();
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (!S.fv) fitFloor(f); const { s, ox, oy } = S.fv; const P = p => [ox + p[0] * s, oy + p[1] * s];
+  ensureLayout(f); if (!S.fv) fitFloor(f); const { s, ox, oy } = S.fv; const P = p => [ox + p[0] * s, oy + p[1] * s];
   const Gs = f.rooms.map(r => roomGeo(r));
   // 格線（1 m）
   g.strokeStyle = '#e9ecf0'; g.lineWidth = 1; const gx0 = Math.floor(-ox / s), gx1 = Math.ceil((W - ox) / s), gy0 = Math.floor(-oy / s), gy1 = Math.ceil((H - oy) / s);
@@ -852,7 +868,8 @@ function drawFloor(fast) {
   if (fast) Gs.forEach(G => { const O = offsetPoly(G, T); g.beginPath(); O.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.strokeStyle = '#555'; g.stroke(); });
   else { const M = massGrid(Gs, T); g.fillStyle = '#5b6068'; for (let i = 0; i < M.nx; i++) for (let j = 0; j < M.ny; j++) if (M.F[i * M.ny + j]) { const a = P([M.X[i], M.Y[j]]), b = P([M.X[i + 1], M.Y[j + 1]]); g.fillRect(a[0], a[1], b[0] - a[0] + 0.5, b[1] - a[1] + 0.5); } }
   Gs.forEach(G => {
-    G.ops.forEach(op => { const a = P(op.p1), b = P(op.p2); if (op.o.type === 'door') { const hinge = a, rr = op.w * s; const inn = [-op.e.n[0], -op.e.n[1]]; const leaf = [hinge[0] + inn[0] * rr, hinge[1] + inn[1] * rr]; g.strokeStyle = '#8a5a2b'; g.lineWidth = 2; g.beginPath(); g.moveTo(hinge[0], hinge[1]); g.lineTo(leaf[0], leaf[1]); g.stroke(); g.lineWidth = 1; const a1 = Math.atan2(op.e.u[1], op.e.u[0]), a2 = Math.atan2(inn[1], inn[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; g.beginPath(); g.arc(hinge[0], hinge[1], rr, a1, a2, d < 0); g.stroke(); }
+    G.ops.forEach(op => { const a = P(op.p1), b = P(op.p2); if (op.o.link && op.o.link < op.o.id && op.o.type !== 'window') return; if (op.o.type === 'door') { const hinge = a, rr = op.w * s; const inn = [-op.e.n[0], -op.e.n[1]]; const leaf = [hinge[0] + inn[0] * rr, hinge[1] + inn[1] * rr]; g.strokeStyle = '#8a5a2b'; g.lineWidth = 2; g.beginPath(); g.moveTo(hinge[0], hinge[1]); g.lineTo(leaf[0], leaf[1]); g.stroke(); g.lineWidth = 1; const a1 = Math.atan2(op.e.u[1], op.e.u[0]), a2 = Math.atan2(inn[1], inn[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; g.beginPath(); g.arc(hinge[0], hinge[1], rr, a1, a2, d < 0); g.stroke(); }
+      else if (op.o.type === 'open') { const t = T * s; g.strokeStyle = '#9aa0a6'; g.setLineDash([4, 3]); for (const k of [0, 1]) { g.beginPath(); g.moveTo(a[0] + op.e.n[0] * t * k, a[1] + op.e.n[1] * t * k); g.lineTo(b[0] + op.e.n[0] * t * k, b[1] + op.e.n[1] * t * k); g.stroke(); } g.setLineDash([]); }
       else { const t = T * s; g.strokeStyle = '#2f8fd8'; g.lineWidth = 2; for (const k of [0.33, 0.67]) { g.beginPath(); g.moveTo(a[0] + op.e.n[0] * t * k, a[1] + op.e.n[1] * t * k); g.lineTo(b[0] + op.e.n[0] * t * k, b[1] + op.e.n[1] * t * k); g.stroke(); } g.lineWidth = 1; } });
     G.fx.forEach(F => { poly(g, F.B.map(P), '#fff', '#4a6fa5'); });
     const ce = labelPt(G); const q = P(ce); g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1f3a5f'; g.fillText(G.r.name, q[0], q[1] - 8); g.font = '11px sans-serif'; g.fillStyle = '#555'; g.fillText(fa(G.area) + ' m²', q[0], q[1] + 8);
@@ -879,18 +896,20 @@ document.addEventListener('pointerdown', e => {
   if (fptr.size === 2) { fdrag = null; const [a, b] = [...fptr.values()]; fpinch = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
   const { f } = curFloor(); const w = fWorld(e.clientX, e.clientY); const hit = [...f.rooms].reverse().find(r => pip(w[0], w[1], roomGeo(r).P));
   if (hit) { S.fsel = hit.id; const t = $('#fselTxt'); if (t) t.textContent = '已選取：' + hit.name; }
-  fdrag = hit && !f.locked ? { r: hit, w0: w, L0: { ...lay(hit) }, moved: false } : { pan: true, c0: [e.clientX, e.clientY], v0: { ...S.fv }, moved: false };
+  fdrag = hit && !f.locked ? { r: hit, w0: w, L0: { ...lay(hit) }, moved: false, c0: [e.clientX, e.clientY] } : { pan: true, c0: [e.clientX, e.clientY], v0: { ...S.fv }, moved: false };
   drawFloor(false);
 });
 document.addEventListener('pointermove', e => {
   if (!fptr.has(e.pointerId)) return; fptr.set(e.pointerId, [e.clientX, e.clientY]); const { f } = curFloor();
   if (fptr.size === 2) { const [a, b] = [...fptr.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (fpinch) { const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const w = fWorld(mid[0], mid[1]); const k = d / fpinch; S.fv.s *= k; const rc = $('#fc').getBoundingClientRect(); S.fv.ox = mid[0] - rc.left - w[0] * S.fv.s; S.fv.oy = mid[1] - rc.top - w[1] * S.fv.s; } fpinch = d; drawFloor(true); return; }
   if (!fdrag) return;
-  if (fdrag.pan) { S.fv.ox = fdrag.v0.ox + e.clientX - fdrag.c0[0]; S.fv.oy = fdrag.v0.oy + e.clientY - fdrag.c0[1]; fdrag.moved = true; drawFloor(true); return; }
+  if (fdrag.pan) { if (!fdrag.moved && Math.hypot(e.clientX - fdrag.c0[0], e.clientY - fdrag.c0[1]) < 6) return; S.fv.ox = fdrag.v0.ox + e.clientX - fdrag.c0[0]; S.fv.oy = fdrag.v0.oy + e.clientY - fdrag.c0[1]; fdrag.moved = true; drawFloor(true); return; }
+  if (!fdrag.moved && Math.hypot(e.clientX - fdrag.c0[0], e.clientY - fdrag.c0[1]) < 6) return;
+  if (fdrag.r.anchor) { delete fdrag.r.anchor; toast('已改為手動擺放（不再跟著門自動定位）'); }
   const w = fWorld(e.clientX, e.clientY); const raw = { ...fdrag.L0, x: fdrag.L0.x + w[0] - fdrag.w0[0], y: fdrag.L0.y + w[1] - fdrag.w0[1] };
   fdrag.r.lay = snapLay(fdrag.r, f.rooms.filter(x => x !== fdrag.r), raw, WT()); fdrag.moved = true; drawFloor(true);
 });
-const fEnd = e => { if (!fptr.has(e.pointerId)) return; fptr.delete(e.pointerId); fpinch = 0; if (fdrag && fdrag.moved && !fdrag.pan) save(); if (!fptr.size) { fdrag = null; drawFloor(false); } };
+const fEnd = e => { if (!fptr.has(e.pointerId)) return; fptr.delete(e.pointerId); fpinch = 0; if (e.type === 'pointerup' && fdrag && !fdrag.moved && !fptr.size) { fdrag = null; drawFloor(false); return floorTap(e.clientX, e.clientY); } if (fdrag && fdrag.moved && !fdrag.pan) save(); if (!fptr.size) { fdrag = null; drawFloor(false); } };
 document.addEventListener('pointerup', fEnd); document.addEventListener('pointercancel', fEnd);
 document.addEventListener('wheel', e => { if (e.target.id !== 'fc') return; e.preventDefault(); const w = fWorld(e.clientX, e.clientY); const k = e.deltaY < 0 ? 1.1 : 0.9; S.fv.s *= k; const rc = $('#fc').getBoundingClientRect(); S.fv.ox = e.clientX - rc.left - w[0] * S.fv.s; S.fv.oy = e.clientY - rc.top - w[1] * S.fv.s; drawFloor(false); }, { passive: false });
 function alignOpenings(f, rA, oA, rB, oB) {
@@ -901,14 +920,14 @@ function alignOpenings(f, rA, oA, rB, oB) {
 }
 Object.assign(ACT_EXTRA, {
   openFloor(el) { const pid = S.view.id; S.fsel = null; S.fv = null; const p = findProject(pid); const f = p.floors.find(x => x.id === el.dataset.id); if (!f.rooms.length) return toast('這個樓層還沒有房間'); ensureLayout(f); save(); go({ name: 'floor', pid, fid: f.id }); },
-  fRot() { const { f } = curFloor(); const r = f.rooms.find(x => x.id === S.fsel); if (!r) return toast('先點一下要旋轉的房間'); if (f.locked) return toast('已鎖定，請先解鎖'); const G = roomGeo(r); const c = labelPt(G); const L = lay(r); const cl = rotP([c[0] - L.x, c[1] - L.y], -L.rot); L.rot = (L.rot + 1) % 4; const cn = rotP(cl, L.rot); L.x = c[0] - cn[0]; L.y = c[1] - cn[1]; save(); drawFloor(false); },
+  fRot() { const { f } = curFloor(); const r = f.rooms.find(x => x.id === S.fsel); if (!r) return toast('先點一下要旋轉的房間'); if (f.locked) return toast('已鎖定，請先解鎖'); if (r.anchor) { delete r.anchor; toast('已改為手動擺放'); } const G = roomGeo(r); const c = labelPt(G); const L = lay(r); const cl = rotP([c[0] - L.x, c[1] - L.y], -L.rot); L.rot = (L.rot + 1) % 4; const cn = rotP(cl, L.rot); L.x = c[0] - cn[0]; L.y = c[1] - cn[1]; save(); drawFloor(false); },
   fOpen() { if (!S.fsel) return toast('先點一下房間'); go({ name: 'room', id: S.fsel }); },
   fLock() { const { f } = curFloor(); f.locked = !f.locked; save(); render(); },
-  fArrange() { const { f } = curFloor(); if (f.locked) return toast('已鎖定，請先解鎖'); if (!confirm('重新排列會打散目前的拼接位置，確定？')) return; f.rooms.forEach(r => { delete r.lay; r.walls.forEach(w => w.openings.forEach(o => delete o.link)); }); ensureLayout(f); S.fv = null; save(); render(); },
+  fArrange() { const { f } = curFloor(); if (f.locked) return toast('已鎖定，請先解鎖'); if (!confirm('重新排列會打散目前的拼接位置，確定？')) return; f.rooms.forEach(r => { delete r.lay; delete r.anchor; r.walls.forEach(w => w.openings.forEach(o => delete o.link)); }); ensureLayout(f); S.fv = null; save(); render(); },
   fFit() { S.fv = null; drawFloor(false); },
   fAlign() {
     const { f } = curFloor(); if (f.locked) return toast('已鎖定，請先解鎖');
-    const list = []; f.rooms.forEach(r => r.walls.forEach((w, i) => w.openings.forEach(o => { if (num(o.pos) !== null && num(o.w) !== null) list.push({ r, o, t: `${r.name}・第${i + 1}面牆・${o.type === 'door' ? '門' : '窗'} 寬${fmt(o.w)}` }); })));
+    const list = []; f.rooms.forEach(r => r.walls.forEach((w, i) => w.openings.forEach(o => { if (num(o.pos) !== null && num(o.w) !== null) list.push({ r, o, t: `${r.name}・第${i + 1}面牆・${OPN(o.type)} 寬${fmt(o.w)}` }); })));
     if (list.length < 2) return toast('需要兩個房間各有一個已量位置與寬度的門或窗', 3500);
     const opts = list.map((x, k) => `<option value="${k}">${esc(x.t)}</option>`).join(''); const m = $('#modal');
     m.innerHTML = `<div class="box"><h4>門窗對齊</h4><div class="sub" style="margin-bottom:8px">選同一樘門（或窗）在兩個房間各自的紀錄，B 房間會自動移到正確位置。</div>
@@ -947,11 +966,13 @@ function buildDXF(p) {
           const leaf = [p1[0] + inn[0] * op.w, p1[1] + inn[1] * op.w]; LINE('DOOR', p1, leaf);
           const ang = v => Math.atan2(-v[1], v[0]) * 180 / Math.PI; let a1 = ang(e.u), a2 = ang(inn); const d = ((a2 - a1) % 360 + 360) % 360; if (Math.abs(d - 90) > 1) [a1, a2] = [a2, a1];
           ARC('DOOR', p1, op.w, (a1 + 360) % 360, (a2 + 360) % 360);
+        } else if (op.o.type === 'open') {
+          if (op.o.link && op.o.link < op.o.id) return;
         } else {
           for (const k of [0, 0.33, 0.67, 1]) LINE('WINDOW', [p1[0] + n[0] * T * k, p1[1] + n[1] * T * k], [p2[0] + n[0] * T * k, p2[1] + n[1] * T * k]);
         }
         const mid = [(p1[0] + p2[0]) / 2 + inn[0] * 0.25, (p1[1] + p2[1]) / 2 + inn[1] * 0.25];
-        TEXT('TEXT', mid, 0.1, `${op.o.type === 'door' ? 'D' : 'W'} ${fmt(op.w)}x${fmt(op.h)}${op.o.type === 'window' ? ' 台' + fmt(op.sill) : ''}`, readable(e.u));
+        TEXT('TEXT', mid, 0.1, `${{ door: 'D', window: 'W', open: 'O' }[op.o.type] || 'D'} ${fmt(op.w)}x${fmt(op.h)}${op.o.type === 'window' ? ' 台' + fmt(op.sill) : ''}`, readable(e.u));
       });
       G.fx.forEach(F => { for (let k = 0; k < 4; k++) LINE('FIXTURE', F.B[k], F.B[(k + 1) % 4]); const c = [(F.B[0][0] + F.B[2][0]) / 2, (F.B[0][1] + F.B[2][1]) / 2]; TEXT('FIXTURE', c, 0.08, F.f.type); });
       G.E.forEach(e => { // 室內尺寸線
@@ -1031,6 +1052,44 @@ function buildDAE(p) {
 </COLLADA>`;
 }
 
+// =========================================================
+//  樓層平面：點牆加門窗開口、從門新增房間、用門自動定位
+// =========================================================
+function applyAnchors(f) {
+  const findOp = (r, id) => { let x = null; r && r.walls.forEach(w => w.openings.forEach(o => { if (o.id === id) x = o; })); return x; };
+  for (let pass = 0; pass <= f.rooms.length; pass++) {
+    let ch = false;
+    f.rooms.forEach(r => {
+      const a = r.anchor; if (!a) return; const rA = f.rooms.find(x => x.id === a.room); const oA = findOp(rA, a.op), oB = findOp(r, a.my);
+      if (!rA || !oA || !oB || rA === r) { delete r.anchor; return; }
+      lay(rA); const before = JSON.stringify(r.lay || null); alignOpenings(f, rA, oA, r, oB); if (JSON.stringify(r.lay) !== before) ch = true;
+    });
+    if (!ch) break;
+  }
+}
+function floorTap(cx, cy) {
+  const cf = curFloor(); if (!cf) return; const { f } = cf; const rc = $('#fc').getBoundingClientRect(); const p = [cx - rc.left, cy - rc.top];
+  const { s, ox, oy } = S.fv; const P = q => [ox + q[0] * s, oy + q[1] * s]; const T = WT();
+  let best = null, bd = 16;
+  f.rooms.forEach(r => { const G = roomGeo(r); G.ops.forEach(op => { const mid = [op.e.n[0] * T / 2, op.e.n[1] * T / 2]; const d = segDist(p, P([op.p1[0] + mid[0], op.p1[1] + mid[1]]), P([op.p2[0] + mid[0], op.p2[1] + mid[1]])); if (d < bd) { bd = d; best = { kind: 'op', r, op }; } }); });
+  if (!best) { bd = 12; f.rooms.forEach(r => { const G = roomGeo(r); G.E.forEach((e, i) => { const d = segDist(p, P(e.a), P(e.b)); if (d < bd) { bd = d; best = { kind: 'wall', r, i }; } }); }); }
+  if (!best) return;
+  if (best.kind === 'wall') { const { r, i } = best; S.fsel = r.id; drawFloor(false);
+    return menu(`${r.name}・第${i + 1}面牆`, '加好後會跳到房間頁量測，量完按返回回到樓層平面', ['door', 'window', 'open'].map(t => ({ t: ({ door: '🚪 加門', window: '🪟 加窗', open: '⬜ 加開口' })[t], cls: 'pri', fn: () => { go({ name: 'room', id: r.id }); addOpening(r, i, t); } }))); }
+  const { r, op } = best; const o = op.o; S.fsel = r.id; drawFloor(false);
+  const other = o.link && f.rooms.find(x => x !== r && x.walls.some(w => w.openings.some(z => z.id === o.link)));
+  menu(`${r.name}・第${op.wi + 1}面牆的${OPN(o.type)}`, `寬 ${fmt(o.w)}・高 ${fmt(o.h)}（${S.settings.unit}）${other ? '・已連接「' + esc(other.name) + '」' : ''}`, [
+    { t: '➕ 從這裡新增房間', cls: 'pri', fn: () => newFromOpening(f, r, o) },
+    { t: '📏 重新量測', fn: () => { go({ name: 'room', id: r.id }); S.selWall = op.wi; setQueue(openingSeq(r, op.wi, o), true); } },
+    { t: '🗑 刪除', cls: 'danger', fn: () => { const w = r.walls[op.wi]; w.openings = w.openings.filter(x => x !== o); save(); drawFloor(false); } },
+  ]);
+}
+function newFromOpening(f, rA, oA) {
+  const name = prompt('新房間名稱', '房間' + (f.rooms.length + 1)); if (!name) return;
+  const start = type => { const r = newRoom(name); r.type = type; f.rooms.push(r); S.draw = { pts: [], closed: false, link: { rid: r.id, srcRoom: rA.id, srcOp: oA.id, isNew: true }, doorWall: null }; save(); go({ name: 'draw', roomId: r.id }); };
+  menu('房間類型', name, [{ t: '一般', cls: 'pri', fn: () => start('general') }, { t: '廁所', cls: 'pri', fn: () => start('toilet') }]);
+}
+
 // ---------- 設定 ----------
 function vSettings() {
   const st = S.settings; const sg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button class="${st[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
@@ -1061,12 +1120,12 @@ const ACT = {
   delR(el) { const { f, r } = findRoom(el.dataset.id); if (!confirm(`確定刪除「${r.name}」？`)) return; r.photos.forEach(ph => DB.del('ph:' + ph.id)); f.rooms = f.rooms.filter(x => x !== r); save(); render(); },
   rType(el) { const { r } = findRoom(S.view.id); r.type = el.dataset.v; save(); render(); },
   rShape(el) { const { r } = findRoom(S.view.id); const v = el.dataset.v;
-    if (v === 'draw') { S.draw = { pts: [], closed: false }; return go({ name: 'draw', roomId: r.id }); }
+    if (v === 'draw') { S.draw = { pts: [], closed: false, link: null, doorWall: null }; return go({ name: 'draw', roomId: r.id }); }
     if (v === r.shape) return; const has = r.walls.some(w => num(w.len) !== null || w.openings.length); if (has && !confirm('換形狀會清除目前的牆面尺寸與門窗，確定？')) return; r.shape = v; r.startDir = 0; r.sketch = null; r.walls = newWalls(v); r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, r.walls.length - 1)); S.queue = []; save(); render(); },
   turn(el) { const { r } = findRoom(S.view.id); r.walls[+el.dataset.i].turn = el.dataset.v; save(); render(); },
   wAdd() { const { r } = findRoom(S.view.id); r.walls.push({ id: uid(), len: null, turn: 'R', openings: [] }); save(); render(); },
   wDel() { const { r } = findRoom(S.view.id); if (r.walls.length <= 3) return toast('至少要 3 面牆'); const w = r.walls[r.walls.length - 1]; if ((num(w.len) !== null || w.openings.length) && !confirm('刪除最後一面牆？')) return; r.walls.pop(); r.fixtures.forEach(fx => fx.wall = Math.min(fx.wall, r.walls.length - 1)); save(); render(); },
-  addO(el) { const { r } = findRoom(S.view.id); const i = +el.dataset.i; const t = el.dataset.v; const o = { id: uid(), type: t, pos: null, w: null, h: null, sill: t === 'door' ? 0 : null }; r.walls[i].openings.push(o); save(); render(); setQueue(openingSeq(r, i, o), true); },
+  addO(el) { const { r } = findRoom(S.view.id); const i = +el.dataset.i; const t = el.dataset.v; const o = { id: uid(), type: t, pos: null, w: null, h: null, sill: t === 'window' ? null : 0 }; r.walls[i].openings.push(o); save(); render(); setQueue(openingSeq(r, i, o), true); },
   delO(el) { const { r } = findRoom(S.view.id); const w = r.walls[+el.dataset.i]; w.openings = w.openings.filter(o => o.id !== el.dataset.id); S.queue = []; save(); render(); },
   addFx(el) { const { r } = findRoom(S.view.id); const fx = { id: uid(), type: el.dataset.v, wall: 0, pos: null, note: '' }; r.fixtures.push(fx); save(); render(); setQueue([reg(fx, 'pos', `${fx.type} 中心距第1面牆起點`, r.id)]); },
   delFx(el) { const { r } = findRoom(S.view.id); r.fixtures = r.fixtures.filter(x => x.id !== el.dataset.id); S.queue = []; save(); render(); },
@@ -1145,7 +1204,7 @@ function buildXlsx(p) {
     s1.push([f.name, r.name, t ? '廁所' : '一般', SHAPE[r.shape], r.walls.length, ok ? L(c.perim) : null, L(r.height), ok ? A(c.area) : null, ok ? A(c.area) : null, ok ? A(c.gross) : null, A(c.openArea), ok ? A(c.net) : null, t ? L(r.tileH) : null, t && ok ? A(c.area) : null, t && ok ? A(c.tileArea) : null, ok ? L(c.closeErr) : null, ok ? (c.closeErr > 0.02 ? '閉合誤差偏大' : '完成') : '未量完', r.note || null]);
     r.walls.forEach((w, i) => {
       s2.push([f.name, r.name, i + 1, L(c.lens[i]), r.shape === 'rect' || i === r.walls.length - 1 ? null : (w.turn === 'R' ? '右轉' : '左轉'), null, null, null, null, null, null]);
-      w.openings.forEach(o => s2.push([f.name, r.name, i + 1, null, null, o.type === 'door' ? '門' : '窗', L(o.pos), L(o.w), L(o.h), L(o.type === 'door' ? 0 : o.sill), num(o.w) !== null && num(o.h) !== null ? A(o.w * o.h) : null]));
+      w.openings.forEach(o => s2.push([f.name, r.name, i + 1, null, null, OPN(o.type), L(o.pos), L(o.w), L(o.h), L(o.type === 'window' ? o.sill : 0), num(o.w) !== null && num(o.h) !== null ? A(o.w * o.h) : null]));
     });
     if (t) r.fixtures.forEach(fx => s3.push([f.name, r.name, fx.type, `第${fx.wall + 1}面牆`, L(fx.pos), fx.note || null]));
     r.photos.forEach((ph, k) => ph.lines.forEach(l => s4.push([f.name, r.name, k + 1, l.label, L(l.val)])));
