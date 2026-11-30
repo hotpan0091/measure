@@ -115,7 +115,7 @@ function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.c
 // ---------- 狀態 ----------
 const S = {
   projects: [],
-  settings: { unit: 'cm', speech: true, autoNext: true },
+  settings: { unit: 'cm', speech: true, autoNext: true, wallT: 0.15 },
   view: { name: 'home' },
   queue: [], done: [], seq: false,
   last: null, log: [],
@@ -220,7 +220,7 @@ function roomSeq(room) {
 function openingSeq(room, wi, o) {
   const nm = `第${wi + 1}面牆 ${o.type === 'door' ? '門' : '窗'}`;
   const t = [reg(o, 'pos', nm + ' 距牆起點', room.id), reg(o, 'w', nm + ' 寬度', room.id), reg(o, 'h', nm + ' 高度', room.id)];
-  if (o.type === 'window') t.push(reg(o, 'sill', nm + ' 窗台高', room.id));
+  if (o.type === 'window') t.push(reg(o, 'sill', nm + ' 台度', room.id));
   return t;
 }
 function setQueue(q, seq) {
@@ -350,7 +350,7 @@ const GLM = {
 function hex(b) { return Array.from(b, x => x.toString(16).padStart(2, '0')).join(' '); }
 
 // ---------- 畫面路由 ----------
-function go(view, push = true) { S.view = view; S.pendingPt = null; if (push) history.pushState({ v: view }, ''); if (view.name !== 'room' && view.name !== 'photo') { S.queue = []; wake(false); } render(); window.scrollTo(0, 0); }
+function go(view, push = true) { S.view = view; S.pendingPt = null; S.selWall = -1; if (push) history.pushState({ v: view }, ''); if (view.name !== 'room' && view.name !== 'photo') { S.queue = []; wake(false); } render(); window.scrollTo(0, 0); }
 window.addEventListener('popstate', e => { S.view = (e.state && e.state.v) || { name: 'home' }; S.queue = []; render(); });
 
 function render(keepScroll) {
@@ -361,6 +361,7 @@ function render(keepScroll) {
   else if (v.name === 'room') { const f = findRoom(v.id); if (!f) return go({ name: 'home' }, false); title = f.r.name; html = vRoom(f); }
   else if (v.name === 'photo') { const f = findRoom(v.roomId); const ph = f && f.r.photos.find(x => x.id === v.photoId); if (!ph) return go({ name: 'room', id: v.roomId }, false); title = f.r.name + '・照片標註'; html = vPhoto(f, ph); }
   else if (v.name === 'settings') { title = '設定'; html = vSettings(); }
+  else if (v.name === 'floor') { const cf = curFloor(); if (!cf || !cf.f) return go({ name: 'home' }, false); title = cf.p.name + '・' + cf.f.name + ' 平面'; html = vFloor(cf.p, cf.f); }
   else if (v.name === 'draw') { const f = findRoom(v.roomId); if (!f) return go({ name: 'home' }, false); title = f.r.name + '・手繪形狀'; html = vDraw(); }
   $('#title').textContent = title;
   $('#btnBack').style.visibility = v.name === 'home' ? 'hidden' : 'visible';
@@ -368,6 +369,7 @@ function render(keepScroll) {
   if (v.name === 'room') { drawViewer(findRoom(v.id).r); loadThumbs(); }
   if (v.name === 'photo') drawPhoto();
   if (v.name === 'draw') drawSketch();
+  if (v.name === 'floor') { if (!S.fv) fitFloor(curFloor().f); drawFloor(false); }
   renderBar();
   if (keepScroll) { const el = document.querySelector('.m.tgt'); if (el && S.queue.length) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
 }
@@ -399,11 +401,13 @@ function vProject(p) {
     const rooms = f.rooms.map(r => { const c = calcRoom(r); return `<div class="item"><div class="grow" data-act="openR" data-id="${r.id}"><b>${esc(r.name)}</b> <span class="tag ${r.type === 'toilet' ? 't' : ''}">${r.type === 'toilet' ? '廁所' : '一般'}</span> <span class="tag">${SHAPE[r.shape]}</span>
       <div class="sub">${c.complete ? `面積 ${fa(c.area)} m²・周長 ${fmt(c.perim)} ${S.settings.unit}` : '尚未量完'}${num(r.height) !== null ? `・淨高 ${fmt(r.height)}` : ''}</div></div>
       <button class="btn sm" data-act="dupR" data-id="${r.id}">複製</button><button class="btn sm danger" data-act="delR" data-id="${r.id}">刪除</button></div>`; }).join('');
-    return `<div class="card"><h3>${esc(f.name)}<span class="sp"></span><button class="btn sm" data-act="renF" data-id="${f.id}">更名</button><button class="btn sm danger" data-act="delF" data-id="${f.id}">刪除</button></h3>
+    return `<div class="card"><h3>${esc(f.name)}<span class="sp"></span><button class="btn sm pri" data-act="openFloor" data-id="${f.id}">樓層平面</button><button class="btn sm" data-act="renF" data-id="${f.id}">更名</button><button class="btn sm danger" data-act="delF" data-id="${f.id}">刪除</button></h3>
     <div class="list">${rooms || '<div class="sub">尚無房間</div>'}</div>
     <div class="row" style="margin-top:8px"><button class="btn pri" data-act="addR" data-id="${f.id}" data-type="general">＋ 一般房間</button><button class="btn pri" data-act="addR" data-id="${f.id}" data-type="toilet">＋ 廁所</button></div></div>`;
   }).join('');
-  return fl + `<div class="row"><button class="btn grow" data-act="addF">＋ 新增樓層</button><button class="btn acc grow" data-act="xlsx" data-id="${p.id}">匯出 Excel</button></div>`;
+  return fl + `<div class="row"><button class="btn grow" data-act="addF">＋ 新增樓層</button><button class="btn acc grow" data-act="xlsx" data-id="${p.id}">匯出 Excel</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn acc grow" data-act="dxf" data-id="${p.id}">匯出 CAD（DXF）</button><button class="btn acc grow" data-act="dae" data-id="${p.id}">匯出 SketchUp（DAE）</button></div>
+  <div class="sub" style="margin-top:6px">CAD／SketchUp 依「樓層平面」的拼接位置輸出；沒拼過的房間會自動並排。</div>`;
 }
 
 // ---------- 房間頁 ----------
@@ -414,7 +418,7 @@ function vRoom({ r }) {
     const turn = (r.shape !== 'rect' && !isLast) ? `<div class="seg"><button class="${w.turn === 'R' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="R">右轉↱</button><button class="${w.turn === 'L' ? 'on' : ''}" data-act="turn" data-i="${i}" data-v="L">左轉↰</button></div>` : '';
     const ops = w.openings.map(o => `<div class="op"><div class="row"><b style="font-size:14px">${o.type === 'door' ? '🚪 門' : '🪟 窗'}</b><span class="grow"></span><button class="btn sm danger" data-act="delO" data-i="${i}" data-id="${o.id}">刪除</button></div>
       <div class="row"><span class="lbl">距起點</span>${mbtn(o, 'pos', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 距牆起點`, rid, 'mini')}<span class="lbl">寬</span>${mbtn(o, 'w', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 寬度`, rid, 'mini')}</div>
-      <div class="row"><span class="lbl">高</span>${mbtn(o, 'h', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 高度`, rid, 'mini')}${o.type === 'window' ? `<span class="lbl">窗台高</span>${mbtn(o, 'sill', `第${i + 1}面牆 窗 窗台高`, rid, 'mini')}` : ''}</div></div>`).join('');
+      <div class="row"><span class="lbl">高</span>${mbtn(o, 'h', `第${i + 1}面牆 ${o.type === 'door' ? '門' : '窗'} 高度`, rid, 'mini')}${o.type === 'window' ? `<span class="lbl">台度</span>${mbtn(o, 'sill', `第${i + 1}面牆 窗 台度`, rid, 'mini')}` : ''}</div></div>`).join('');
     const hl = tgtId && (tgtId === w.id || w.openings.some(o => o.id === tgtId)) ? ' hl' : '';
     return `<div class="wall${hl}"><div class="row"><span class="wnum">${i + 1}</span><span class="grow" style="font-size:14px">${esc(wallLabel(r, i))}${r.shape === 'rect' && i >= 2 && num(w.len) === null ? `<div class="sub">= 第${i - 1}面 ${fmt(c.lens[i])}（可複量檢核）</div>` : ''}</span>${mbtn(w, 'len', wallLabel(r, i), rid)}</div>
     <div class="row">${turn}<span class="grow"></span><button class="btn sm" data-act="addO" data-i="${i}" data-v="door">＋門</button><button class="btn sm" data-act="addO" data-i="${i}" data-v="window">＋窗</button></div>${ops}</div>`;
@@ -455,7 +459,8 @@ function drawViewer(room) {
   const dpr = window.devicePixelRatio || 1; const W = cv.clientWidth, Hc = cv.clientHeight;
   cv.width = W * dpr; cv.height = Hc * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hc);
   const c = calcRoom(room, { placeholder: true });
-  const tgt = REG[S.queue[0]]; const tWall = tgt ? room.walls.findIndex(w => tgt.obj === w || w.openings.includes(tgt.obj)) : -1;
+  const tgt = REG[S.queue[0]]; const tWall = tgt ? room.walls.findIndex(w => tgt.obj === w || w.openings.includes(tgt.obj)) : (S.selWall ?? -1);
+  HIT = { mode: S.cam.mode, walls: [], ops: [] };
   const xs = c.pts.map(p => p[0]), ys = c.pts.map(p => p[1]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -485,13 +490,13 @@ function drawViewer(room) {
     const near = fr.n[0] * toCam[0] + fr.n[1] * toCam[1] > 0;
     const q = [P(fr.a[0], fr.a[1], 0), P(fr.b[0], fr.b[1], 0), P(fr.b[0], fr.b[1], H), P(fr.a[0], fr.a[1], H)];
     const f = { q, fill: c.missing[i] ? '#f1f1f1' : (i === tWall ? '#ffe3cf' : '#f7f5f0'), stroke: i === tWall ? '#e8772e' : '#8a8f96', dash: c.missing[i], dep: avg(q) };
-    (near ? ghosts : faces).push(f);
+    (near ? ghosts : faces).push(f); HIT.walls.push({ i, q, ghost: near, dep: avg(q) });
     room.walls[i].openings.forEach(o => {
       const ow = num(o.w) ?? 0.9, oh = num(o.h) ?? (o.type === 'door' ? 2.1 : 1.2), os = o.type === 'door' ? 0 : (num(o.sill) ?? 0.9), pos = num(o.pos) ?? 0.2;
       const e = 0.01, ax = fr.a[0] + fr.u[0] * pos - fr.n[0] * e, ay = fr.a[1] + fr.u[1] * pos - fr.n[1] * e;
       const bx = ax + fr.u[0] * ow, by = ay + fr.u[1] * ow;
       const qq = [P(ax, ay, os), P(bx, by, os), P(bx, by, os + oh), P(ax, ay, os + oh)];
-      (near ? ghosts : faces).push({ q: qq, fill: o.type === 'door' ? '#b98a5e' : '#9fd0f0', stroke: '#555', dep: avg(qq) - 0.001 });
+      (near ? ghosts : faces).push({ q: qq, fill: o.type === 'door' ? '#b98a5e' : '#9fd0f0', stroke: '#555', dep: avg(qq) - 0.001 }); HIT.ops.push({ i, o, q: qq, ghost: near, dep: avg(qq) });
     });
   }
   if (room.type === 'toilet') room.fixtures.forEach(fx => {
@@ -530,7 +535,9 @@ function drawPlan(g, W, Hc, room, c, tWall, minX, maxX, minY, maxY) {
   for (let i = 0; i < n; i++) {
     const fr = wallFrame(c, i); const a = T(fr.a[0], fr.a[1]), b = T(fr.b[0], fr.b[1]);
     g.strokeStyle = i === tWall ? '#e8772e' : '#333'; g.lineWidth = 4; g.setLineDash(c.missing[i] ? [6, 5] : []); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
-    room.walls[i].openings.forEach(o => { const pos = num(o.pos) ?? 0.2, ow = num(o.w) ?? 0.9; const p1 = T(fr.a[0] + fr.u[0] * pos, fr.a[1] + fr.u[1] * pos), p2 = T(fr.a[0] + fr.u[0] * (pos + ow), fr.a[1] + fr.u[1] * (pos + ow)); g.strokeStyle = o.type === 'door' ? '#b98a5e' : '#3d9be0'; g.lineWidth = 6; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); g.lineWidth = 1; });
+    HIT.walls.push({ i, a, b });
+    room.walls[i].openings.forEach(o => { const pos = num(o.pos) ?? 0.2, ow = num(o.w) ?? 0.9; const p1 = T(fr.a[0] + fr.u[0] * pos, fr.a[1] + fr.u[1] * pos), p2 = T(fr.a[0] + fr.u[0] * (pos + ow), fr.a[1] + fr.u[1] * (pos + ow)); g.strokeStyle = o.type === 'door' ? '#b98a5e' : '#3d9be0'; g.lineWidth = 6; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); g.lineWidth = 1; HIT.ops.push({ i, o, a: p1, b: p2 });
+      const mc = [(p1[0] + p2[0]) / 2 - fr.n[0] * 34, (p1[1] + p2[1]) / 2 - fr.n[1] * 34]; const t = `${o.type === 'door' ? '門' : '窗'} ${num(o.w) !== null ? fmt(o.w) : '?'}×${num(o.h) !== null ? fmt(o.h) : '?'}${o.type === 'window' ? ' 台' + (num(o.sill) !== null ? fmt(o.sill) : '?') : ''}`; g.font = '10px sans-serif'; label(g, mc[0], mc[1], t, o.type === 'door' ? '#8a5a2b' : '#1f6fb0'); g.font = '12px sans-serif'; });
     const m = T((fr.a[0] + fr.b[0]) / 2 + fr.n[0] * 18 / sc, (fr.a[1] + fr.b[1]) / 2 + fr.n[1] * 18 / sc);
     const v = c.missing[i] ? '?' : fmt(c.lens[i]);
     label(g, m[0], m[1], v); const mb = T((fr.a[0] + fr.b[0]) / 2 - fr.n[0] * 16 / sc, (fr.a[1] + fr.b[1]) / 2 - fr.n[1] * 16 / sc); badge(g, mb[0], mb[1], i + 1, i === tWall);
@@ -541,6 +548,9 @@ function drawPlan(g, W, Hc, room, c, tWall, minX, maxX, minY, maxY) {
   const s = T(c.pts[0][0], c.pts[0][1]); g.fillStyle = '#2e8b57'; g.beginPath(); g.arc(s[0], s[1], 6, 0, 7); g.fill();
   const fr0 = wallFrame(c, 0); const e = T(c.pts[0][0] + fr0.u[0] * Math.min(0.6, fr0.L * 0.4), c.pts[0][1] + fr0.u[1] * Math.min(0.6, fr0.L * 0.4));
   g.strokeStyle = '#2e8b57'; g.lineWidth = 2; g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(e[0], e[1]); g.stroke(); g.lineWidth = 1;
+  if (tWall >= 0) { const fr = wallFrame(c, tWall); const L = Math.min(0.8, fr.L * 0.45); const a = T(fr.a[0] - fr.n[0] * 0.12 / 1, fr.a[1] - fr.n[1] * 0.12), b = T(fr.a[0] + fr.u[0] * L - fr.n[0] * 0.12, fr.a[1] + fr.u[1] * L - fr.n[1] * 0.12);
+    g.strokeStyle = '#2e8b57'; g.fillStyle = '#2e8b57'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); const an = Math.atan2(b[1] - a[1], b[0] - a[0]); g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] - 9 * Math.cos(an - 0.45), b[1] - 9 * Math.sin(an - 0.45)); g.lineTo(b[0] - 9 * Math.cos(an + 0.45), b[1] - 9 * Math.sin(an + 0.45)); g.closePath(); g.fill(); g.lineWidth = 1;
+    const sa = T(fr.a[0], fr.a[1]); g.beginPath(); g.arc(sa[0], sa[1], 5, 0, 7); g.fill(); label(g, sa[0] - fr.n[0] * 20 - fr.u[0] * 14, sa[1] - fr.n[1] * 20 - fr.u[1] * 14, '起點', '#2e8b57'); }
   if (c.complete && c.closeErr > 0.005) { const l = T(c.pts[n][0], c.pts[n][1]); g.strokeStyle = '#c0392b'; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(s[0], s[1]); g.stroke(); g.setLineDash([]); }
 }
 // 3D 觸控
@@ -555,7 +565,7 @@ document.addEventListener('pointermove', e => {
 const ptrEnd = e => { ptrs.delete(e.pointerId); pinch0 = 0; };
 document.addEventListener('pointerup', ptrEnd); document.addEventListener('pointercancel', ptrEnd);
 document.addEventListener('wheel', e => { if (e.target.id !== 'cv') return; e.preventDefault(); S.cam.zoom = Math.max(0.4, Math.min(4, S.cam.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); const f = findRoom(S.view.id); if (f) drawViewer(f.r); }, { passive: false });
-window.addEventListener('resize', () => { if (S.view.name === 'room') { const f = findRoom(S.view.id); if (f) drawViewer(f.r); } if (S.view.name === 'photo') drawPhoto(); if (S.view.name === 'draw') drawSketch(); });
+window.addEventListener('resize', () => { if (S.view.name === 'room') { const f = findRoom(S.view.id); if (f) drawViewer(f.r); } if (S.view.name === 'photo') drawPhoto(); if (S.view.name === 'draw') drawSketch(); if (S.view.name === 'floor') { S.fv = null; drawFloor(false); } });
 
 // ---------- 照片標註 ----------
 function vPhoto({ r }, ph) {
@@ -690,11 +700,343 @@ Object.assign(ACT_EXTRA = {}, {
   },
 });
 
+
+// =========================================================
+//  點牆加門窗（房間檢視）
+// =========================================================
+let HIT = null; // 最近一次繪圖的點擊區域
+const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1]; const L2 = dx * dx + dy * dy || 1; let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+function pip(x, y, P) { let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins; } return ins; }
+let vDown = null;
+document.addEventListener('pointerdown', e => { if (e.target.id === 'cv') vDown = [e.clientX, e.clientY, false]; });
+document.addEventListener('pointermove', e => { if (vDown && Math.hypot(e.clientX - vDown[0], e.clientY - vDown[1]) > 6) vDown[2] = true; });
+document.addEventListener('click', e => {
+  if (e.target.id !== 'cv' || !HIT) return; if (vDown && vDown[2]) { vDown = null; return; } vDown = null;
+  const rc = e.target.getBoundingClientRect(); const p = [e.clientX - rc.left, e.clientY - rc.top];
+  const { r } = findRoom(S.view.id); let hitO = null, hitW = -1;
+  if (HIT.mode === 'plan') {
+    let best = 16; HIT.ops.forEach(h => { const d = segDist(p, h.a, h.b); if (d < best) { best = d; hitO = h; } });
+    if (!hitO) { best = 24; HIT.walls.forEach(h => { const d = segDist(p, h.a, h.b); if (d < best) { best = d; hitW = h.i; } }); }
+  } else {
+    for (const ghost of [false, true]) {
+      if (!hitO && hitW < 0) { const o = HIT.ops.filter(h => h.ghost === ghost && pip(p[0], p[1], h.q)).sort((a, b) => a.dep - b.dep)[0]; if (o) hitO = o; }
+      if (!hitO && hitW < 0) { const w = HIT.walls.filter(h => h.ghost === ghost && pip(p[0], p[1], h.q)).sort((a, b) => a.dep - b.dep)[0]; if (w) hitW = w.i; }
+    }
+  }
+  if (hitO) return openingMenu(r, hitO.i, hitO.o);
+  if (hitW >= 0) return wallMenu(r, hitW);
+});
+function menu(title, sub, items) {
+  const m = $('#modal');
+  m.innerHTML = `<div class="box"><h4>${esc(title)}</h4>${sub ? `<div class="sub" style="margin:-4px 0 10px">${sub}</div>` : ''}<div style="display:flex;flex-direction:column;gap:8px">${items.map((it, k) => `<button class="btn ${it.cls || ''}" data-mi="${k}" style="padding:12px;font-size:16px">${it.t}</button>`).join('')}<button class="btn" data-mi="x">取消</button></div></div>`;
+  m.hidden = false;
+  m.onclick = ev => { const b = ev.target.closest('[data-mi]'); if (!b && ev.target !== m) return; m.hidden = true; m.innerHTML = ''; m.onclick = null; if (b && b.dataset.mi !== 'x') items[+b.dataset.mi].fn(); };
+}
+function wallMenu(r, i) {
+  S.selWall = i; const w = r.walls[i]; drawViewer(r);
+  menu(`第${i + 1}面牆`, `長度 ${num(w.len) !== null ? fmt(w.len) + ' ' + S.settings.unit : '未量'}　・　門窗位置從圖上綠色箭頭的起點量起`, [
+    { t: '🚪 加門（位置→寬→高）', cls: 'pri', fn: () => addOpening(r, i, 'door') },
+    { t: '🪟 加窗（位置→寬→高→台度）', cls: 'pri', fn: () => addOpening(r, i, 'window') },
+    { t: '📏 量這面牆的長度', fn: () => setQueue([reg(w, 'len', wallLabel(r, i), r.id)]) },
+  ]);
+}
+function addOpening(r, i, t) { const o = { id: uid(), type: t, pos: null, w: null, h: null, sill: t === 'door' ? 0 : null }; r.walls[i].openings.push(o); S.selWall = i; save(); render(); setQueue(openingSeq(r, i, o), true); }
+function openingMenu(r, i, o) {
+  S.selWall = i; const nm = o.type === 'door' ? '門' : '窗';
+  const d = `寬 ${fmt(o.w)}・高 ${fmt(o.h)}${o.type === 'window' ? '・台度 ' + fmt(o.sill) : ''}・位置 ${fmt(o.pos)}（${S.settings.unit}）`;
+  menu(`第${i + 1}面牆的${nm}`, d, [
+    { t: '📏 重新量測全部', cls: 'pri', fn: () => setQueue(openingSeq(r, i, o), true) },
+    { t: o.type === 'door' ? '改成窗' : '改成門', fn: () => { o.type = o.type === 'door' ? 'window' : 'door'; if (o.type === 'door') o.sill = 0; else o.sill = null; save(); render(); if (o.type === 'window') setQueue([reg(o, 'sill', `第${i + 1}面牆 窗 台度`, r.id)]); } },
+    { t: '🗑 刪除', cls: 'danger', fn: () => { const w = r.walls[i]; w.openings = w.openings.filter(x => x !== o); S.queue = []; save(); render(); } },
+  ]);
+}
+
+// =========================================================
+//  幾何：規整化直角多邊形、樓層配置、牆體合併
+// =========================================================
+const WT = () => num(S.settings.wallT) ?? 0.15;
+function regPoly(room) {
+  const c = calcRoom(room, { placeholder: true }); const n = room.walls.length; const L = [];
+  for (let i = 0; i < n; i++) { const a = c.pts[i], b = c.pts[i + 1]; const v = Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1]); L.push({ v, k: v ? (a[0] + b[0]) / 2 : (a[1] + b[1]) / 2 }); }
+  const P = [];
+  for (let i = 0; i < n; i++) { const e1 = L[(i - 1 + n) % n], e2 = L[i]; if (e1.v !== e2.v) P.push(e1.v ? [e1.k, e2.k] : [e2.k, e1.k]); else P.push(c.pts[i].slice()); }
+  return { P, c };
+}
+const rotP = (p, k) => { let [x, y] = p; for (let i = 0; i < ((k % 4) + 4) % 4; i++) [x, y] = [-y, x]; return [x, y]; };
+function lay(r) { return r.lay || (r.lay = { x: 0, y: 0, rot: 0 }); }
+function polyArea(P) { let A = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; A += a[0] * b[1] - b[0] * a[1]; } return A / 2; }
+function roomGeo(r, L0) {
+  const L = L0 || lay(r); const { P: Pl, c } = regPoly(r); const n = Pl.length;
+  const P = Pl.map(p => { const q = rotP(p, L.rot); return [q[0] + L.x, q[1] + L.y]; });
+  const sg = polyArea(P) >= 0 ? 1 : -1;
+  const E = P.map((a, i) => { const b = P[(i + 1) % n]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]; const nn = sg > 0 ? [u[1], -u[0]] : [-u[1], u[0]]; return { a, b, u, n: nn, L: len, v: Math.abs(u[0]) < 0.5 }; });
+  const ops = []; r.walls.forEach((w, i) => w.openings.forEach(o => { const e = E[i]; if (!e) return; const pos = num(o.pos) ?? 0.2, ow = num(o.w) ?? 0.9; const p1 = [e.a[0] + e.u[0] * pos, e.a[1] + e.u[1] * pos], p2 = [e.a[0] + e.u[0] * (pos + ow), e.a[1] + e.u[1] * (pos + ow)]; ops.push({ o, wi: i, e, p1, p2, w: ow, h: num(o.h) ?? (o.type === 'door' ? 2.1 : 1.2), sill: o.type === 'door' ? 0 : (num(o.sill) ?? 0.9) }); }));
+  const fx = r.type === 'toilet' ? r.fixtures.map(f => { const e = E[Math.min(f.wall, n - 1)]; const [fw, fd, fh] = FIX[f.type] || FIX['其他']; const pos = num(f.pos) ?? e.L / 2; const inn = [-e.n[0], -e.n[1]]; const b0 = [e.a[0] + e.u[0] * (pos - fw / 2), e.a[1] + e.u[1] * (pos - fw / 2)], b1 = [b0[0] + e.u[0] * fw, b0[1] + e.u[1] * fw]; return { f, h: fh, B: [b0, b1, [b1[0] + inn[0] * fd, b1[1] + inn[1] * fd], [b0[0] + inn[0] * fd, b0[1] + inn[1] * fd]] }; }) : [];
+  return { r, P, E, ops, fx, c, H: num(r.height) ?? 2.4, area: Math.abs(polyArea(P)) };
+}
+function offsetPoly(G, T) { // 每條邊沿外法線平移 T，再求相鄰兩線交點
+  const n = G.E.length; const L = G.E.map(e => e.v ? { v: true, k: e.a[0] + e.n[0] * T } : { v: false, k: e.a[1] + e.n[1] * T });
+  return L.map((e2, i) => { const e1 = L[(i - 1 + n) % n]; return e1.v !== e2.v ? (e1.v ? [e1.k, e2.k] : [e2.k, e1.k]) : G.P[i].slice(); });
+}
+function opRect(op, T) { const { p1, p2, e } = op; const q1 = [p1[0] + e.n[0] * T, p1[1] + e.n[1] * T], q2 = [p2[0] + e.n[0] * T, p2[1] + e.n[1] * T]; const xs = [p1[0], p2[0], q1[0], q2[0]], ys = [p1[1], p2[1], q1[1], q2[1]]; return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+// 用座標壓縮網格求「牆體」＝ 外擴範圍 − 各房間 − 門窗開口；共用牆自然只剩一道
+function massGrid(Gs, T, cutOps = true) {
+  const r4 = v => Math.round(v * 1e4) / 1e4; const offs = Gs.map(G => offsetPoly(G, T)), rooms = Gs.map(G => G.P);
+  const holes = cutOps ? Gs.flatMap(G => G.ops.map(op => opRect(op, T))) : [];
+  const xs = new Set(), ys = new Set(); [...offs, ...rooms].forEach(P => P.forEach(p => { xs.add(r4(p[0])); ys.add(r4(p[1])); })); holes.forEach(h => { xs.add(r4(h[0])); xs.add(r4(h[2])); ys.add(r4(h[1])); ys.add(r4(h[3])); });
+  const X = [...xs].sort((a, b) => a - b), Y = [...ys].sort((a, b) => a - b); const nx = X.length - 1, ny = Y.length - 1;
+  const bb = P => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; P.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); return [x0, y0, x1, y1]; };
+  const ob = offs.map(bb), rb = rooms.map(bb); const inB = (b, x, y) => x > b[0] && x < b[2] && y > b[1] && y < b[3];
+  const F = new Uint8Array(Math.max(0, nx * ny));
+  for (let i = 0; i < nx; i++) { const cx = (X[i] + X[i + 1]) / 2; for (let j = 0; j < ny; j++) { const cy = (Y[j] + Y[j + 1]) / 2;
+    let ok = false; for (let k = 0; k < offs.length; k++) if (inB(ob[k], cx, cy) && pip(cx, cy, offs[k])) { ok = true; break; } if (!ok) continue;
+    for (let k = 0; k < rooms.length; k++) if (inB(rb[k], cx, cy) && pip(cx, cy, rooms[k])) { ok = false; break; } if (!ok) continue;
+    for (const h of holes) if (cx > h[0] && cx < h[2] && cy > h[1] && cy < h[3]) { ok = false; break; } if (ok) F[i * ny + j] = 1; } }
+  const f = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && F[i * ny + j] === 1;
+  const V = new Map(), Hh = new Map(); const push = (m, k, a, b) => { if (!m.has(k)) m.set(k, []); m.get(k).push([a, b]); };
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { if (!f(i, j)) continue;
+    if (!f(i - 1, j)) push(V, X[i], Y[j], Y[j + 1]); if (!f(i + 1, j)) push(V, X[i + 1], Y[j], Y[j + 1]);
+    if (!f(i, j - 1)) push(Hh, Y[j], X[i], X[i + 1]); if (!f(i, j + 1)) push(Hh, Y[j + 1], X[i], X[i + 1]); }
+  const merge = (m, vert) => { const out = []; m.forEach((segs, k) => { segs.sort((a, b) => a[0] - b[0]); let cur = null; segs.forEach(s => { if (cur && Math.abs(s[0] - cur[1]) < 1e-6) cur[1] = Math.max(cur[1], s[1]); else { if (cur) out.push(cur); cur = [s[0], s[1], k]; } }); if (cur) out.push(cur); }); return out.map(([a, b, k]) => vert ? [k, a, k, b] : [a, k, b, k]); };
+  return { X, Y, nx, ny, F, f, edges: [...merge(V, true), ...merge(Hh, false)] };
+}
+function ensureLayout(f) {
+  const placed = f.rooms.filter(r => r.lay); let x = 0;
+  if (placed.length) { const Gs = placed.map(r => roomGeo(r)); x = Math.max(...Gs.flatMap(G => G.P.map(p => p[0]))) + 1.5; }
+  f.rooms.filter(r => !r.lay).forEach(r => { r.lay = { x: 0, y: 0, rot: 0 }; const G = roomGeo(r); const mx = Math.min(...G.P.map(p => p[0])), my = Math.min(...G.P.map(p => p[1])); r.lay.x = x - mx; r.lay.y = -my; x += Math.max(...G.P.map(p => p[0])) - mx + 1.5; });
+}
+// 吸附：反向平行的牆距離接近牆厚時，對齊到剛好一道牆厚；並對齊牆端
+function snapLay(r, others, L, T) {
+  const G = roomGeo(r, L); const Os = others.map(o => roomGeo(o)); let bx = null, by = null; const tol = 0.35;
+  for (const e of G.E) for (const O of Os) for (const f of O.E) {
+    if (e.n[0] * f.n[0] + e.n[1] * f.n[1] > -0.99) continue;
+    if (e.v) { const ov = Math.min(Math.max(e.a[1], e.b[1]), Math.max(f.a[1], f.b[1])) - Math.max(Math.min(e.a[1], e.b[1]), Math.min(f.a[1], f.b[1])); if (ov < 0.05) continue; const d = (f.a[0] - e.a[0]) * e.n[0] - T; if (Math.abs(d) < tol && (bx === null || Math.abs(d) < Math.abs(bx.d))) bx = { d: d * e.n[0], e, f }; }
+    else { const ov = Math.min(Math.max(e.a[0], e.b[0]), Math.max(f.a[0], f.b[0])) - Math.max(Math.min(e.a[0], e.b[0]), Math.min(f.a[0], f.b[0])); if (ov < 0.05) continue; const d = (f.a[1] - e.a[1]) * e.n[1] - T; if (Math.abs(d) < tol && (by === null || Math.abs(d) < Math.abs(by.d))) by = { d: d * e.n[1], e, f }; }
+  }
+  const out = { ...L }; if (bx) out.x += bx.d; if (by) out.y += by.d;
+  const endAlign = (m, ax) => { let best = null; for (const p of [m.e.a, m.e.b]) for (const q of [m.f.a, m.f.b]) { const d = q[ax] - p[ax]; if (Math.abs(d) < 0.15 && (best === null || Math.abs(d) < Math.abs(best))) best = d; } return best; };
+  if (bx && !by) { const d = endAlign(bx, 1); if (d !== null) out.y += d; }
+  if (by && !bx) { const d = endAlign(by, 0); if (d !== null) out.x += d; }
+  return out;
+}
+
+// =========================================================
+//  樓層平面頁
+// =========================================================
+function vFloor(p, f) {
+  const sel = f.rooms.find(r => r.id === S.fsel);
+  return `<div class="card" style="padding:6px"><div style="position:relative"><canvas id="fc" style="display:block;width:100%;height:60vh;touch-action:none;background:#f7f8fa;border-radius:8px"></canvas>
+    <div style="position:absolute;left:8px;top:6px;font-size:12px;color:var(--sub)">${f.locked ? '🔒 已鎖定（解鎖後才能移動）' : '拖曳房間移動、空白處拖曳平移、雙指縮放'}</div></div></div>
+  <div class="card"><div class="sub" id="fselTxt">${sel ? '已選取：' + esc(sel.name) : '點一下房間選取'}</div>
+    <div class="row" style="margin-top:8px"><button class="btn grow" data-act="fRot">⟳ 旋轉 90°</button><button class="btn grow" data-act="fAlign">🚪 門窗對齊</button><button class="btn grow" data-act="fOpen">開啟房間</button></div>
+    <div class="row"><button class="btn grow" data-act="fLock">${f.locked ? '🔓 解鎖' : '🔒 鎖定'}</button><button class="btn grow" data-act="fArrange">重新排列</button><button class="btn grow" data-act="fFit">置中</button></div>
+    <div class="sub" style="margin-top:8px">牆厚 ${fmt(WT())} ${S.settings.unit}（設定頁可改）。兩房間靠近時會自動吸附成一道牆。</div>
+    <div class="row" style="margin-top:8px"><button class="btn acc grow" data-act="dxf" data-id="${p.id}">匯出 CAD（DXF）</button><button class="btn acc grow" data-act="dae" data-id="${p.id}">匯出 SketchUp（DAE）</button></div></div>`;
+}
+function curFloor() { const p = findProject(S.view.pid); return p && { p, f: p.floors.find(x => x.id === S.view.fid) }; }
+function fitFloor(f) {
+  const cv = $('#fc'); if (!cv) return; const T = WT(); const pts = f.rooms.flatMap(r => offsetPoly(roomGeo(r), T)); if (!pts.length) { S.fv = { s: 40, ox: 20, oy: 20 }; return; }
+  const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+  const W = cv.clientWidth, H = cv.clientHeight, pad = 30; const s = Math.min((W - pad * 2) / Math.max(x1 - x0, 1), (H - pad * 2) / Math.max(y1 - y0, 1));
+  S.fv = { s, ox: (W - (x1 - x0) * s) / 2 - x0 * s, oy: (H - (y1 - y0) * s) / 2 - y0 * s };
+}
+function drawFloor(fast) {
+  const cf = curFloor(); const cv = $('#fc'); if (!cf || !cv) return; const { f } = cf; const T = WT();
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!S.fv) fitFloor(f); const { s, ox, oy } = S.fv; const P = p => [ox + p[0] * s, oy + p[1] * s];
+  const Gs = f.rooms.map(r => roomGeo(r));
+  // 格線（1 m）
+  g.strokeStyle = '#e9ecf0'; g.lineWidth = 1; const gx0 = Math.floor(-ox / s), gx1 = Math.ceil((W - ox) / s), gy0 = Math.floor(-oy / s), gy1 = Math.ceil((H - oy) / s);
+  if (s > 8) { for (let x = gx0; x <= gx1; x++) { g.beginPath(); g.moveTo(ox + x * s, 0); g.lineTo(ox + x * s, H); g.stroke(); } for (let y = gy0; y <= gy1; y++) { g.beginPath(); g.moveTo(0, oy + y * s); g.lineTo(W, oy + y * s); g.stroke(); } }
+  Gs.forEach(G => { g.beginPath(); G.P.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = G.r.type === 'toilet' ? '#dde9f2' : '#efe9de'; g.fill(); });
+  if (fast) Gs.forEach(G => { const O = offsetPoly(G, T); g.beginPath(); O.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.strokeStyle = '#555'; g.stroke(); });
+  else { const M = massGrid(Gs, T); g.fillStyle = '#5b6068'; for (let i = 0; i < M.nx; i++) for (let j = 0; j < M.ny; j++) if (M.F[i * M.ny + j]) { const a = P([M.X[i], M.Y[j]]), b = P([M.X[i + 1], M.Y[j + 1]]); g.fillRect(a[0], a[1], b[0] - a[0] + 0.5, b[1] - a[1] + 0.5); } }
+  Gs.forEach(G => {
+    G.ops.forEach(op => { const a = P(op.p1), b = P(op.p2); if (op.o.type === 'door') { const hinge = a, rr = op.w * s; const inn = [-op.e.n[0], -op.e.n[1]]; const leaf = [hinge[0] + inn[0] * rr, hinge[1] + inn[1] * rr]; g.strokeStyle = '#8a5a2b'; g.lineWidth = 2; g.beginPath(); g.moveTo(hinge[0], hinge[1]); g.lineTo(leaf[0], leaf[1]); g.stroke(); g.lineWidth = 1; const a1 = Math.atan2(op.e.u[1], op.e.u[0]), a2 = Math.atan2(inn[1], inn[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; g.beginPath(); g.arc(hinge[0], hinge[1], rr, a1, a2, d < 0); g.stroke(); }
+      else { const t = T * s; g.strokeStyle = '#2f8fd8'; g.lineWidth = 2; for (const k of [0.33, 0.67]) { g.beginPath(); g.moveTo(a[0] + op.e.n[0] * t * k, a[1] + op.e.n[1] * t * k); g.lineTo(b[0] + op.e.n[0] * t * k, b[1] + op.e.n[1] * t * k); g.stroke(); } g.lineWidth = 1; } });
+    G.fx.forEach(F => { poly(g, F.B.map(P), '#fff', '#4a6fa5'); });
+    const ce = labelPt(G); const q = P(ce); g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1f3a5f'; g.fillText(G.r.name, q[0], q[1] - 8); g.font = '11px sans-serif'; g.fillStyle = '#555'; g.fillText(fa(G.area) + ' m²', q[0], q[1] + 8);
+    if (G.r.id === S.fsel) { g.beginPath(); G.P.forEach((p, i) => { const qq = P(p); i ? g.lineTo(qq[0], qq[1]) : g.moveTo(qq[0], qq[1]); }); g.closePath(); g.strokeStyle = '#e8772e'; g.lineWidth = 3; g.stroke(); g.lineWidth = 1; }
+  });
+}
+function labelPt(G) { const P = G.P; let A = 0, cx = 0, cy = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; const k = a[0] * b[1] - b[0] * a[1]; A += k; cx += (a[0] + b[0]) * k; cy += (a[1] + b[1]) * k; } A /= 2; const c = A ? [cx / (6 * A), cy / (6 * A)] : P[0]; if (pip(c[0], c[1], P)) return c; let best = null, ba = 0; earcut(P).forEach(t => { const [a, b, d] = t.map(i => P[i]); const ar = Math.abs((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1])); if (ar > ba) { ba = ar; best = [(a[0] + b[0] + d[0]) / 3, (a[1] + b[1] + d[1]) / 3]; } }); return best || c; }
+function earcut(P) {
+  const n = P.length; if (n < 3) return []; const sg = polyArea(P) >= 0 ? 1 : -1; const idx = [...Array(n).keys()]; const out = []; let guard = 0;
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  while (idx.length > 3 && guard++ < 5000) { let cut = false;
+    for (let k = 0; k < idx.length; k++) { const i0 = idx[(k - 1 + idx.length) % idx.length], i1 = idx[k], i2 = idx[(k + 1) % idx.length]; const a = P[i0], b = P[i1], c = P[i2];
+      if (cross(a, b, c) * sg <= 1e-12) continue; let inside = false;
+      for (const j of idx) { if (j === i0 || j === i1 || j === i2) continue; const p = P[j]; if (cross(a, b, p) * sg >= -1e-12 && cross(b, c, p) * sg >= -1e-12 && cross(c, a, p) * sg >= -1e-12) { inside = true; break; } }
+      if (inside) continue; out.push([i0, i1, i2]); idx.splice(k, 1); cut = true; break; }
+    if (!cut) break; }
+  if (idx.length === 3) out.push([idx[0], idx[1], idx[2]]); return out;
+}
+// 樓層平面觸控
+const fptr = new Map(); let fdrag = null, fpinch = 0;
+const fWorld = (cx, cy) => { const rc = $('#fc').getBoundingClientRect(); const { s, ox, oy } = S.fv; return [(cx - rc.left - ox) / s, (cy - rc.top - oy) / s]; };
+document.addEventListener('pointerdown', e => {
+  if (e.target.id !== 'fc') return; e.target.setPointerCapture(e.pointerId); fptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fptr.size === 2) { fdrag = null; const [a, b] = [...fptr.values()]; fpinch = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
+  const { f } = curFloor(); const w = fWorld(e.clientX, e.clientY); const hit = [...f.rooms].reverse().find(r => pip(w[0], w[1], roomGeo(r).P));
+  if (hit) { S.fsel = hit.id; const t = $('#fselTxt'); if (t) t.textContent = '已選取：' + hit.name; }
+  fdrag = hit && !f.locked ? { r: hit, w0: w, L0: { ...lay(hit) }, moved: false } : { pan: true, c0: [e.clientX, e.clientY], v0: { ...S.fv }, moved: false };
+  drawFloor(false);
+});
+document.addEventListener('pointermove', e => {
+  if (!fptr.has(e.pointerId)) return; fptr.set(e.pointerId, [e.clientX, e.clientY]); const { f } = curFloor();
+  if (fptr.size === 2) { const [a, b] = [...fptr.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (fpinch) { const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const w = fWorld(mid[0], mid[1]); const k = d / fpinch; S.fv.s *= k; const rc = $('#fc').getBoundingClientRect(); S.fv.ox = mid[0] - rc.left - w[0] * S.fv.s; S.fv.oy = mid[1] - rc.top - w[1] * S.fv.s; } fpinch = d; drawFloor(true); return; }
+  if (!fdrag) return;
+  if (fdrag.pan) { S.fv.ox = fdrag.v0.ox + e.clientX - fdrag.c0[0]; S.fv.oy = fdrag.v0.oy + e.clientY - fdrag.c0[1]; fdrag.moved = true; drawFloor(true); return; }
+  const w = fWorld(e.clientX, e.clientY); const raw = { ...fdrag.L0, x: fdrag.L0.x + w[0] - fdrag.w0[0], y: fdrag.L0.y + w[1] - fdrag.w0[1] };
+  fdrag.r.lay = snapLay(fdrag.r, f.rooms.filter(x => x !== fdrag.r), raw, WT()); fdrag.moved = true; drawFloor(true);
+});
+const fEnd = e => { if (!fptr.has(e.pointerId)) return; fptr.delete(e.pointerId); fpinch = 0; if (fdrag && fdrag.moved && !fdrag.pan) save(); if (!fptr.size) { fdrag = null; drawFloor(false); } };
+document.addEventListener('pointerup', fEnd); document.addEventListener('pointercancel', fEnd);
+document.addEventListener('wheel', e => { if (e.target.id !== 'fc') return; e.preventDefault(); const w = fWorld(e.clientX, e.clientY); const k = e.deltaY < 0 ? 1.1 : 0.9; S.fv.s *= k; const rc = $('#fc').getBoundingClientRect(); S.fv.ox = e.clientX - rc.left - w[0] * S.fv.s; S.fv.oy = e.clientY - rc.top - w[1] * S.fv.s; drawFloor(false); }, { passive: false });
+function alignOpenings(f, rA, oA, rB, oB) {
+  const T = WT(); const GA = roomGeo(rA); const opA = GA.ops.find(x => x.o === oA); const cA = [(opA.p1[0] + opA.p2[0]) / 2, (opA.p1[1] + opA.p2[1]) / 2]; const nA = opA.e.n;
+  for (let k = 0; k < 4; k++) { const L = { x: 0, y: 0, rot: k }; const GB = roomGeo(rB, L); const opB = GB.ops.find(x => x.o === oB); const nB = opB.e.n;
+    if (nA[0] * nB[0] + nA[1] * nB[1] < -0.99) { const cB = [(opB.p1[0] + opB.p2[0]) / 2, (opB.p1[1] + opB.p2[1]) / 2]; rB.lay = { x: cA[0] + nA[0] * T - cB[0], y: cA[1] + nA[1] * T - cB[1], rot: k }; oA.link = oB.id; oB.link = oA.id; return true; } }
+  return false;
+}
+Object.assign(ACT_EXTRA, {
+  openFloor(el) { const pid = S.view.id; S.fsel = null; S.fv = null; const p = findProject(pid); const f = p.floors.find(x => x.id === el.dataset.id); if (!f.rooms.length) return toast('這個樓層還沒有房間'); ensureLayout(f); save(); go({ name: 'floor', pid, fid: f.id }); },
+  fRot() { const { f } = curFloor(); const r = f.rooms.find(x => x.id === S.fsel); if (!r) return toast('先點一下要旋轉的房間'); if (f.locked) return toast('已鎖定，請先解鎖'); const G = roomGeo(r); const c = labelPt(G); const L = lay(r); const cl = rotP([c[0] - L.x, c[1] - L.y], -L.rot); L.rot = (L.rot + 1) % 4; const cn = rotP(cl, L.rot); L.x = c[0] - cn[0]; L.y = c[1] - cn[1]; save(); drawFloor(false); },
+  fOpen() { if (!S.fsel) return toast('先點一下房間'); go({ name: 'room', id: S.fsel }); },
+  fLock() { const { f } = curFloor(); f.locked = !f.locked; save(); render(); },
+  fArrange() { const { f } = curFloor(); if (f.locked) return toast('已鎖定，請先解鎖'); if (!confirm('重新排列會打散目前的拼接位置，確定？')) return; f.rooms.forEach(r => { delete r.lay; r.walls.forEach(w => w.openings.forEach(o => delete o.link)); }); ensureLayout(f); S.fv = null; save(); render(); },
+  fFit() { S.fv = null; drawFloor(false); },
+  fAlign() {
+    const { f } = curFloor(); if (f.locked) return toast('已鎖定，請先解鎖');
+    const list = []; f.rooms.forEach(r => r.walls.forEach((w, i) => w.openings.forEach(o => { if (num(o.pos) !== null && num(o.w) !== null) list.push({ r, o, t: `${r.name}・第${i + 1}面牆・${o.type === 'door' ? '門' : '窗'} 寬${fmt(o.w)}` }); })));
+    if (list.length < 2) return toast('需要兩個房間各有一個已量位置與寬度的門或窗', 3500);
+    const opts = list.map((x, k) => `<option value="${k}">${esc(x.t)}</option>`).join(''); const m = $('#modal');
+    m.innerHTML = `<div class="box"><h4>門窗對齊</h4><div class="sub" style="margin-bottom:8px">選同一樘門（或窗）在兩個房間各自的紀錄，B 房間會自動移到正確位置。</div>
+      <div class="lbl">A（不動）</div><select id="alA" style="width:100%">${opts}</select><div class="lbl" style="margin-top:8px">B（移動）</div><select id="alB" style="width:100%">${opts}</select>
+      <div class="row" style="margin-top:12px"><span class="grow"></span><button class="btn" id="alX">取消</button><button class="btn pri" id="alOk">對齊</button></div></div>`;
+    m.hidden = false; $('#alB').value = 1; const close = () => { m.hidden = true; m.innerHTML = ''; };
+    $('#alX').onclick = close;
+    $('#alOk').onclick = () => { const A = list[+$('#alA').value], B = list[+$('#alB').value]; if (A.r === B.r) return toast('A 和 B 要選不同房間'); if (alignOpenings(f, A.r, A.o, B.r, B.o)) { close(); S.fsel = B.r.id; save(); drawFloor(false); toast('已對齊'); } else toast('無法對齊'); };
+  },
+  dxf(el) { const p = findProject(el.dataset.id); download(new Blob([buildDXF(p)], { type: 'application/dxf' }), `${p.name}_平面.dxf`); },
+  dae(el) { const p = findProject(el.dataset.id); download(new Blob([buildDAE(p)], { type: 'model/vnd.collada+xml' }), `${p.name}_3D.dae`); },
+});
+
+// =========================================================
+//  DXF 匯出（AutoCAD R12 ASCII，中文以 \U+XXXX 表示）
+// =========================================================
+function buildDXF(p) {
+  const Sf = U().f, T = WT(), out = []; const ins = { mm: 4, cm: 5, m: 6 }[S.settings.unit];
+  const N = v => (Math.round(v * 1e4) / 1e4).toString(); const tx = s => [...String(s)].map(ch => { const c = ch.codePointAt(0); return c < 128 ? ch : '\\U+' + c.toString(16).toUpperCase().padStart(4, '0'); }).join('');
+  const w = (...kv) => { for (let i = 0; i < kv.length; i += 2) out.push(String(kv[i]), String(kv[i + 1])); };
+  let dx = 0, dy = 0; const X = p => (p[0] + dx) * Sf, Y = p => -(p[1] + dy) * Sf;
+  const ents = [];
+  const LINE = (ly, a, b) => ents.push(['LINE', ly, a, b]); const ARC = (ly, c, r, a1, a2) => ents.push(['ARC', ly, c, r, a1, a2]); const TEXT = (ly, pt, h, s, rot = 0) => ents.push(['TEXT', ly, pt, h, s, rot]);
+  let X0 = 0;
+  p.floors.forEach(f => {
+    if (!f.rooms.length) return; ensureLayout(f); const Gs = f.rooms.map(r => roomGeo(r)); const allO = Gs.flatMap(G => offsetPoly(G, T));
+    const mnx = Math.min(...allO.map(q => q[0])), mxx = Math.max(...allO.map(q => q[0])), mny = Math.min(...allO.map(q => q[1]));
+    dx = X0 - mnx; dy = -mny;
+    TEXT('TEXT', [mnx, mny - 0.6], 0.3, f.name);
+    massGrid(Gs, T).edges.forEach(e => LINE('WALL', [e[0], e[1]], [e[2], e[3]]));
+    Gs.forEach(G => {
+      G.ops.forEach(op => {
+        const { e, p1, p2 } = op; const n = e.n, inn = [-n[0], -n[1]];
+        if (op.o.type === 'door') {
+          if (op.o.link && op.o.link < op.o.id) return; // 成對的門只畫一次
+          const leaf = [p1[0] + inn[0] * op.w, p1[1] + inn[1] * op.w]; LINE('DOOR', p1, leaf);
+          const ang = v => Math.atan2(-v[1], v[0]) * 180 / Math.PI; let a1 = ang(e.u), a2 = ang(inn); const d = ((a2 - a1) % 360 + 360) % 360; if (Math.abs(d - 90) > 1) [a1, a2] = [a2, a1];
+          ARC('DOOR', p1, op.w, (a1 + 360) % 360, (a2 + 360) % 360);
+        } else {
+          for (const k of [0, 0.33, 0.67, 1]) LINE('WINDOW', [p1[0] + n[0] * T * k, p1[1] + n[1] * T * k], [p2[0] + n[0] * T * k, p2[1] + n[1] * T * k]);
+        }
+        const mid = [(p1[0] + p2[0]) / 2 + inn[0] * 0.25, (p1[1] + p2[1]) / 2 + inn[1] * 0.25];
+        TEXT('TEXT', mid, 0.1, `${op.o.type === 'door' ? 'D' : 'W'} ${fmt(op.w)}x${fmt(op.h)}${op.o.type === 'window' ? ' 台' + fmt(op.sill) : ''}`, readable(e.u));
+      });
+      G.fx.forEach(F => { for (let k = 0; k < 4; k++) LINE('FIXTURE', F.B[k], F.B[(k + 1) % 4]); const c = [(F.B[0][0] + F.B[2][0]) / 2, (F.B[0][1] + F.B[2][1]) / 2]; TEXT('FIXTURE', c, 0.08, F.f.type); });
+      G.E.forEach(e => { // 室內尺寸線
+        const o = 0.35, inn = [-e.n[0], -e.n[1]]; const a = [e.a[0] + inn[0] * o, e.a[1] + inn[1] * o], b = [e.b[0] + inn[0] * o, e.b[1] + inn[1] * o]; LINE('DIM', a, b);
+        const t = [(e.u[0] + inn[0]) * 0.05, (e.u[1] + inn[1]) * 0.05]; [a, b].forEach(q => LINE('DIM', [q[0] - t[0], q[1] - t[1]], [q[0] + t[0], q[1] + t[1]]));
+        TEXT('DIM', [(a[0] + b[0]) / 2 - inn[0] * 0.08, (a[1] + b[1]) / 2 - inn[1] * 0.08], 0.1, fmt(e.L), readable(e.u));
+      });
+      const c = labelPt(G); TEXT('TEXT', [c[0], c[1] - 0.15], 0.2, G.r.name); TEXT('TEXT', [c[0], c[1] + 0.15], 0.12, fa(G.area) + ' m²' + (G.c.complete ? '' : '（未量完）'));
+    });
+    X0 += (mxx - mnx) + 3;
+    ents.forEach(en => en.push(dx, dy)); ents.splice(0, 0, ...[]); flush();
+  });
+  function flush() { ents.splice(0).forEach(en => { const [ty, ly] = en; const ddx = en[en.length - 2], ddy = en[en.length - 1]; const Xp = q => (q[0] + ddx) * Sf, Yp = q => -(q[1] + ddy) * Sf;
+    if (ty === 'LINE') w(0, 'LINE', 8, ly, 10, N(Xp(en[2])), 20, N(Yp(en[2])), 30, 0, 11, N(Xp(en[3])), 21, N(Yp(en[3])), 31, 0);
+    else if (ty === 'ARC') w(0, 'ARC', 8, ly, 10, N(Xp(en[2])), 20, N(Yp(en[2])), 30, 0, 40, N(en[3] * Sf), 50, N(en[4]), 51, N(en[5]));
+    else if (ty === 'TEXT') w(0, 'TEXT', 8, ly, 10, N(Xp(en[2])), 20, N(Yp(en[2])), 30, 0, 40, N(en[3] * Sf), 1, tx(en[4]), 50, N(en[5]), 7, 'CHT', 72, 1, 11, N(Xp(en[2])), 21, N(Yp(en[2])), 31, 0, 73, 2); }); }
+  const body = out.splice(0);
+  w(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$INSUNITS', 70, ins, 9, '$DWGCODEPAGE', 3, 'ANSI_1252', 0, 'ENDSEC');
+  w(0, 'SECTION', 2, 'TABLES');
+  w(0, 'TABLE', 2, 'LTYPE', 70, 1, 0, 'LTYPE', 2, 'CONTINUOUS', 70, 0, 3, 'Solid line', 72, 65, 73, 0, 40, 0, 0, 'ENDTAB');
+  const layers = [['WALL', 7], ['DOOR', 30], ['WINDOW', 4], ['FIXTURE', 6], ['DIM', 2], ['TEXT', 3]];
+  w(0, 'TABLE', 2, 'LAYER', 70, layers.length); layers.forEach(([nm, col]) => w(0, 'LAYER', 2, nm, 70, 0, 62, col, 6, 'CONTINUOUS')); w(0, 'ENDTAB');
+  w(0, 'TABLE', 2, 'STYLE', 70, 1, 0, 'STYLE', 2, 'CHT', 70, 0, 40, 0, 41, 1, 50, 0, 71, 0, 42, 2.5, 3, 'msjh.ttc', 4, '', 0, 'ENDTAB');
+  w(0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES'); out.push(...body); w(0, 'ENDSEC', 0, 'EOF');
+  return out.join('\r\n') + '\r\n';
+}
+function readable(u) { let a = Math.atan2(-u[1], u[0]) * 180 / Math.PI; if (a > 90.5) a -= 180; if (a <= -89.5) a += 180; return Math.round(a * 100) / 100; }
+
+// =========================================================
+//  DAE（COLLADA）匯出，給 SketchUp 匯入；單位公尺、Z 軸朝上
+// =========================================================
+function buildDAE(p) {
+  const T = WT(); const geoms = [], nodes = []; let gid = 0, X0 = 0;
+  const MAT = { wall: [0.93, 0.92, 0.9], floor: [0.82, 0.78, 0.7], floorT: [0.75, 0.84, 0.9], fix: [0.97, 0.97, 0.97] };
+  const mesh = () => ({ v: [], n: [] });
+  let dx = 0, dy = 0; const Wp = (x, y, z) => [x + dx, -(y + dy), z];
+  const tri = (m, a, b, c, ne) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n); if (l < 1e-12) return; n = n.map(x => x / l); if (ne && n[0] * ne[0] + n[1] * ne[1] + n[2] * ne[2] < 0) { [b, c] = [c, b]; n = n.map(x => -x); } m.v.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) m.n.push(...n); };
+  const quad = (m, a, b, c, d, ne) => { tri(m, a, b, c, ne); tri(m, a, c, d, ne); };
+  const box = (m, x0, y0, x1, y1, z0, z1) => { if (z1 - z0 < 1e-4 || x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return; const P = (x, y, z) => Wp(x, y, z);
+    quad(m, P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), [0, 0, 1]); quad(m, P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0), [0, 0, -1]);
+    quad(m, P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), [0, 1, 0]); quad(m, P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1), [0, -1, 0]);
+    quad(m, P(x0, y0, z0), P(x0, y1, z0), P(x0, y1, z1), P(x0, y0, z1), [-1, 0, 0]); quad(m, P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1), [1, 0, 0]); };
+  const addGeom = (name, m, mat) => { if (!m.v.length) return null; const id = 'g' + (++gid); geoms.push({ id, name, m, mat }); return id; };
+  p.floors.forEach(f => {
+    if (!f.rooms.length) return; ensureLayout(f); const Gs = f.rooms.map(r => roomGeo(r)); const allO = Gs.flatMap(G => offsetPoly(G, T));
+    const mnx = Math.min(...allO.map(q => q[0])), mxx = Math.max(...allO.map(q => q[0])), mny = Math.min(...allO.map(q => q[1])); dx = X0 - mnx; dy = -mny;
+    const H = Math.max(...Gs.map(G => G.H)); const M = massGrid(Gs, T); const wm = mesh();
+    for (let i = 0; i < M.nx; i++) for (let j = 0; j < M.ny; j++) { if (!M.f(i, j)) continue; const x0 = M.X[i], x1 = M.X[i + 1], y0 = M.Y[j], y1 = M.Y[j + 1];
+      quad(wm, Wp(x0, y0, H), Wp(x1, y0, H), Wp(x1, y1, H), Wp(x0, y1, H), [0, 0, 1]); quad(wm, Wp(x0, y0, 0), Wp(x1, y0, 0), Wp(x1, y1, 0), Wp(x0, y1, 0), [0, 0, -1]);
+      if (!M.f(i - 1, j)) quad(wm, Wp(x0, y0, 0), Wp(x0, y1, 0), Wp(x0, y1, H), Wp(x0, y0, H), [-1, 0, 0]);
+      if (!M.f(i + 1, j)) quad(wm, Wp(x1, y0, 0), Wp(x1, y1, 0), Wp(x1, y1, H), Wp(x1, y0, H), [1, 0, 0]);
+      if (!M.f(i, j - 1)) quad(wm, Wp(x0, y0, 0), Wp(x1, y0, 0), Wp(x1, y0, H), Wp(x0, y0, H), [0, 1, 0]);
+      if (!M.f(i, j + 1)) quad(wm, Wp(x0, y1, 0), Wp(x1, y1, 0), Wp(x1, y1, H), Wp(x0, y1, H), [0, -1, 0]); }
+    Gs.forEach(G => G.ops.forEach(op => { if (op.o.link && op.o.link < op.o.id) return; const r = opRect(op, T); box(wm, r[0], r[1], r[2], r[3], Math.min(H, op.sill + op.h), H); if (op.sill > 0) box(wm, r[0], r[1], r[2], r[3], 0, Math.min(op.sill, H)); }));
+    const kids = [{ name: '牆', geo: addGeom(f.name + '牆', wm, 'wall'), mat: 'wall' }];
+    Gs.forEach(G => { const fm = mesh(); earcut(G.P).forEach(t => { const [a, b, c] = t.map(i => G.P[i]); tri(fm, Wp(a[0], a[1], 0.002), Wp(b[0], b[1], 0.002), Wp(c[0], c[1], 0.002), [0, 0, 1]); });
+      const xm = mesh(); G.fx.forEach(F => { const xs = F.B.map(q => q[0]), ys = F.B.map(q => q[1]); box(xm, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 0, F.h); });
+      kids.push({ name: G.r.name, parts: [{ geo: addGeom(G.r.name + '地板', fm, G.r.type === 'toilet' ? 'floorT' : 'floor'), mat: G.r.type === 'toilet' ? 'floorT' : 'floor' }, { geo: addGeom(G.r.name + '設備', xm, 'fix'), mat: 'fix' }].filter(x => x.geo) }); });
+    nodes.push({ name: f.name, kids }); X0 += (mxx - mnx) + 3;
+  });
+  const x = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const F = v => (Math.round(v * 1e5) / 1e5).toString(); const now = new Date().toISOString().slice(0, 19);
+  const inst = (geo, mat) => `<instance_geometry url="#${geo}"><bind_material><technique_common><instance_material symbol="mat" target="#m_${mat}"/></technique_common></bind_material></instance_geometry>`;
+  let nid = 0;
+  return `<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+<asset><contributor><authoring_tool>量房 App</authoring_tool></contributor><created>${now}</created><modified>${now}</modified><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
+<library_effects>${Object.entries(MAT).map(([k, c]) => `<effect id="e_${k}"><profile_COMMON><technique sid="common"><lambert><diffuse><color>${c.join(' ')} 1</color></diffuse></lambert></technique></profile_COMMON></effect>`).join('')}</library_effects>
+<library_materials>${Object.keys(MAT).map(k => `<material id="m_${k}" name="${{ wall: '牆', floor: '地板', floorT: '廁所地坪', fix: '衛浴設備' }[k]}"><instance_effect url="#e_${k}"/></material>`).join('')}</library_materials>
+<library_geometries>${geoms.map(g => { const nv = g.m.v.length / 3; const idx = []; for (let i = 0; i < nv; i++) idx.push(i, i); return `<geometry id="${g.id}" name="${x(g.name)}"><mesh>
+<source id="${g.id}-p"><float_array id="${g.id}-pa" count="${g.m.v.length}">${g.m.v.map(F).join(' ')}</float_array><technique_common><accessor source="#${g.id}-pa" count="${nv}" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+<source id="${g.id}-n"><float_array id="${g.id}-na" count="${g.m.n.length}">${g.m.n.map(F).join(' ')}</float_array><technique_common><accessor source="#${g.id}-na" count="${nv}" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+<vertices id="${g.id}-v"><input semantic="POSITION" source="#${g.id}-p"/></vertices>
+<triangles material="mat" count="${nv / 3}"><input semantic="VERTEX" source="#${g.id}-v" offset="0"/><input semantic="NORMAL" source="#${g.id}-n" offset="1"/><p>${idx.join(' ')}</p></triangles></mesh></geometry>`; }).join('\n')}</library_geometries>
+<library_visual_scenes><visual_scene id="scene" name="量房">${nodes.map(n => `<node id="n${++nid}" name="${x(n.name)}">${n.kids.map(k => k.geo ? `<node id="n${++nid}" name="${x(k.name)}">${inst(k.geo, k.mat)}</node>` : k.parts && k.parts.length ? `<node id="n${++nid}" name="${x(k.name)}">${k.parts.map(pt => inst(pt.geo, pt.mat)).join('')}</node>` : '').join('')}</node>`).join('')}</visual_scene></library_visual_scenes>
+<scene><instance_visual_scene url="#scene"/></scene>
+</COLLADA>`;
+}
+
 // ---------- 設定 ----------
 function vSettings() {
   const st = S.settings; const sg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button class="${st[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
   return `<div class="card"><h3>顯示</h3><div class="row"><span class="lbl">長度單位</span>${sg('unit', [['mm', 'mm'], ['cm', 'cm'], ['m', 'm']])}</div>
     <div class="row"><span class="lbl">語音提示</span>${sg('speech', [[true, '開'], [false, '關']])}</div>
+    <div class="row"><span class="lbl">牆厚度</span><input type="number" inputmode="decimal" style="width:110px" value="${(WT() * U().f).toFixed(U().d)}" data-ch="wallT"><span class="sub">${S.settings.unit}（樓層平面、CAD、SketchUp 用）</span></div>
     <div class="row"><span class="lbl">自動跳下一項</span>${sg('autoNext', [[true, '開'], [false, '關']])}</div></div>
   <div class="card"><h3>測距儀（Bosch GLM 50C）</h3><div class="sub" style="line-height:1.7">• 測距儀開機後按藍牙鍵，螢幕出現藍牙圖示再按「連線」。<br>• 量測請用「單次距離」模式；面積、體積等模式的結果不會送進 App。<br>• 測距儀的量測基準（前緣 / 後緣）以測距儀上的設定為準。</div>
     <div class="row" style="margin-top:8px"><button class="btn pri" data-act="bleAll">連線（列出所有藍牙裝置）</button><button class="btn" data-act="bleOff">中斷</button><button class="btn" data-act="sim">模擬一筆測距</button></div>
@@ -757,6 +1099,7 @@ document.addEventListener('change', e => {
   const room = () => findRoom(v.name === 'photo' ? v.roomId : v.id).r;
   if (k === 'rName') { room().name = el.value; $('#title').textContent = el.value; }
   if (k === 'rNote') room().note = el.value;
+  if (k === 'wallT') { const v = parseFloat(el.value); if (isFinite(v) && v > 0) { S.settings.wallT = v / U().f; toast('牆厚已設為 ' + fmt(S.settings.wallT) + ' ' + S.settings.unit); } }
   if (k.startsWith('fx')) { const fx = room().fixtures.find(x => x.id === el.dataset.id); if (k === 'fxType') fx.type = el.value; if (k === 'fxWall') fx.wall = +el.value; if (k === 'fxNote') fx.note = el.value; if (k !== 'fxNote') render(); }
   if (k === 'lnLabel') { const ph = room().photos.find(x => x.id === v.photoId); ph.lines.find(l => l.id === el.dataset.id).label = el.value; drawPhoto(); }
   save();
@@ -792,7 +1135,7 @@ function buildXlsx(p) {
   const L = m => num(m) === null ? null : { v: +(m * uf).toFixed(U().d), s: us };
   const A = a => num(a) === null ? null : { v: +a.toFixed(4), s: 2 };
   const s1 = [['樓層', '房間', '類型', '形狀', '牆數', `周長(${u})`, `淨高(${u})`, '地板面積(m²)', '天花板面積(m²)', '牆面積-毛(m²)', '開口面積(m²)', '牆面積-淨(m²)', `壁磚高度(${u})`, '地坪磚面積(m²)', '壁磚面積(m²)', `閉合誤差(${u})`, '狀態', '備註']];
-  const s2 = [['樓層', '房間', '牆編號', `牆長(${u})`, '轉向', '開口類型', `距牆起點(${u})`, `寬(${u})`, `高(${u})`, `窗台高(${u})`, '開口面積(m²)']];
+  const s2 = [['樓層', '房間', '牆編號', `牆長(${u})`, '轉向', '開口類型', `距牆起點(${u})`, `寬(${u})`, `高(${u})`, `台度(${u})`, '開口面積(m²)']];
   const s3 = [['樓層', '房間', '設備', '所在牆', `中心距牆起點(${u})`, '備註']];
   const s4 = [['樓層', '房間', '照片', '標註', `數值(${u})`]];
   const tot = { area: 0, gross: 0, open: 0, net: 0, tile: 0, floorTile: 0 };
